@@ -1,0 +1,13 @@
+project:
+  name: ""
+  description: ""
+
+paths:
+  inputs: inputs
+  models: models
+  outputs: outputs
+  notes: notes
+
+plant_simulation:
+  default_model: ""
+  version: "24.4"

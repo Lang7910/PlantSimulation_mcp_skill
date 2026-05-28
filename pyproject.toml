@@ -1,0 +1,23 @@
+[project]
+name = "plant-simulation-mcp"
+version = "0.1.0"
+description = "Model Context Protocol server and agent skills for Siemens Plant Simulation logistics workflows."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=1.0.0",
+    "pywin32>=306; platform_system == 'Windows'",
+]
+
+[project.scripts]
+ps-mcp = "ps_mcp.server:main"
+
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["ps_mcp*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

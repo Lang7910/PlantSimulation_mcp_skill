@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "plant-simulation": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/Lang7910/PlantSimulation_mcp_skill",
+        "ps-mcp"
+      ],
+      "env": {
+        "PLANTSIM_DOCS_DIR": "D:/path/to/local/plant-simulation-docs"
+      }
+    }
+  }
+}
