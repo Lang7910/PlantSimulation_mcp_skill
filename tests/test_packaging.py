@@ -31,3 +31,4 @@ def test_example_mcp_config_uses_git_uvx_entrypoint():
         "git+https://github.com/Lang7910/PlantSimulation_mcp_skill",
         "ps-mcp",
     ]
+    assert "env" not in server

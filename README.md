@@ -2,7 +2,7 @@
 
 Python MCP server and installable agent skills for Siemens Plant Simulation logistics modeling workflows.
 
-This repository is intended to be reusable infrastructure. Large project assets such as `Bodyside/`, `test/`, `.spp` models, DWG files, generated outputs, and local Plant Simulation documentation stay outside Git.
+This repository is intended to be reusable infrastructure. Large project assets such as `Bodyside/`, `test/`, `.spp` models, DWG files, and generated outputs stay outside Git.
 
 ## Install the MCP Server
 
@@ -30,32 +30,19 @@ python -m pip install -e .
 ps-mcp
 ```
 
+`ps-mcp` is a stdio MCP server command. Configure it in an MCP client; do not use the running server as an interactive terminal prompt.
+
+Run local diagnostics without starting stdio transport:
+
+```powershell
+ps-mcp doctor
+```
+
 The legacy local entry point also works:
 
 ```powershell
 python run_server.py
 ```
-
-## Local Plant Simulation Docs
-
-The MCP includes documentation search tools, but the Plant Simulation Markdown docs are too large to commit. Set `PLANTSIM_DOCS_DIR` to the local docs root when you want those tools:
-
-```powershell
-$env:PLANTSIM_DOCS_DIR = "D:/path/to/local/plant-simulation-docs"
-ps-mcp
-```
-
-Expected layout:
-
-```text
-%PLANTSIM_DOCS_DIR%/
-  plant-simulation-docs-16-plantsimulationenu/
-    markdown/
-  plant-simulation-docs-24-vsmlibenu/
-    markdown/
-```
-
-If `PLANTSIM_DOCS_DIR` is not set, the server falls back to `docs/` in this repository.
 
 ## Install Skills in Codex
 
@@ -84,4 +71,5 @@ Use `templates/project/` as a lightweight starting point for organizing local mo
 python -m pip install -e .
 pytest -q
 python -m compileall -q ps_mcp run_server.py
+ps-mcp doctor
 ```

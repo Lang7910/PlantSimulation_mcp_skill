@@ -1,0 +1,14 @@
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_ci_workflow_runs_core_checks():
+    workflow = ROOT / ".github" / "workflows" / "ci.yml"
+
+    assert workflow.exists()
+    text = workflow.read_text(encoding="utf-8")
+    assert "pytest -q" in text
+    assert "python -m compileall -q ps_mcp run_server.py" in text
+    assert "quick_validate.py" in text

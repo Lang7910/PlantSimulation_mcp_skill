@@ -18,6 +18,22 @@ def fail(error: str, **kwargs) -> dict:
     return data
 
 
+def result(data: Any = None, error: str = "", **kwargs) -> dict:
+    """
+    Return a normalized response shape for new tools.
+
+    Existing tools keep using ok/fail for compatibility. New tools can use this
+    helper when a nested data payload is clearer for clients.
+    """
+    if error:
+        response = {"success": False, "error": error}
+        response.update(kwargs)
+        return response
+    response = {"success": True, "data": data if data is not None else {}}
+    response.update(kwargs)
+    return response
+
+
 def parse_value(value: Any) -> Any:
     """Convert simple string values from MCP clients to COM-friendly types."""
     if not isinstance(value, str):

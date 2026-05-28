@@ -10,7 +10,6 @@ from . import methods
 from . import simulation
 from . import visual
 from . import tables
-from . import docs
 
 __all__ = [
     'connection',
@@ -21,6 +20,5 @@ __all__ = [
     'simulation',
     'visual',
     'tables',
-    'docs',
 ]
 
