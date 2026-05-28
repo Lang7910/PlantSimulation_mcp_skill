@@ -16,18 +16,13 @@ jobs:
           python-version: "3.12"
 
       - name: Install package
-        run: python -m pip install -e .
+        run: python -m pip install -e ".[dev]"
 
       - name: Run tests
-        run: pytest -q
+        run: python -m pytest -q
 
       - name: Compile Python
         run: python -m compileall -q ps_mcp run_server.py
 
       - name: Validate skills
-        shell: pwsh
-        run: |
-          git clone --depth 1 https://github.com/openai/skills.git "$env:RUNNER_TEMP/skills"
-          Get-ChildItem -Directory skills | ForEach-Object {
-            python "$env:RUNNER_TEMP/skills/skills/.system/skill-creator/scripts/quick_validate.py" $_.FullName
-          }
+        run: python -m pytest -q tests/test_distribution_layout.py::test_all_skills_have_installable_frontmatter

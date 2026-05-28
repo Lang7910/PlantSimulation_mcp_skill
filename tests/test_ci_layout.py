@@ -9,6 +9,7 @@ def test_ci_workflow_runs_core_checks():
 
     assert workflow.exists()
     text = workflow.read_text(encoding="utf-8")
-    assert "pytest -q" in text
+    assert 'python -m pip install -e ".[dev]"' in text
+    assert "python -m pytest -q" in text
     assert "python -m compileall -q ps_mcp run_server.py" in text
-    assert "quick_validate.py" in text
+    assert "test_all_skills_have_installable_frontmatter" in text

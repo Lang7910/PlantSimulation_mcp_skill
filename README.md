@@ -68,8 +68,12 @@ Use `templates/project/` as a lightweight starting point for organizing local mo
 ## Development Checks
 
 ```powershell
-python -m pip install -e .
-pytest -q
+python -m pip install -e ".[dev]"
+python -m pytest -q
 python -m compileall -q ps_mcp run_server.py
 ps-mcp doctor
 ```
+
+## Disclaimer
+
+This project is not an official Siemens Plant Simulation product and is not affiliated with or endorsed by Siemens. It is a third-party project created by Lang: https://x.com/Lang0197.
