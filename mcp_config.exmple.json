@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "plant-simulation": {
+      "command": "python",
+      "args": [
+        "d:/物流仿真/Agent/DemoAgent/run_server.py"
+      ]
+    }
+  }
+}
