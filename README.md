@@ -54,7 +54,9 @@ Install a single skill from GitHub with `/skill-installer`:
 
 Current skills:
 
-- `flowsimulation-core`: core skill skeleton for future Plant Simulation logistics modeling workflows.
+- `flowsimulation-core`: entry skill; collaboration rules (read-only `.psfm` snapshots, paste-ready changes), project files, session routine, and routing to the other skills.
+- `model-change-management`: spec cards before code, change classes A/B, change log and debt ledger, handoff; keeps model code from degrading into patch-on-patch.
+- `simtalk-engineering`: SimTalk language limits, structural rules, paste-ready patterns, and a read-only code health check script for `.psfm` snapshots.
 - `logistics-process-modeling`: process-flow abstraction and simulation modeling guidance.
 - `ta-workbook-filler`: workbook filling and audit workflows for TA/capacity inputs.
 - `critical-logic-review`: critical review of modeling logic, assumptions, and results.
@@ -63,7 +65,7 @@ Current skills:
 
 Open Codex, Claude Code, or another agent in your logistics project directory. The MCP tools can use explicit model paths supplied by the agent or user; no required project environment variable is needed.
 
-Use `templates/project/` as a lightweight starting point for organizing local model work.
+Use `templates/project/` as a starting point for organizing local model work: `AGENTS.template.md`, and `notes/` templates for open questions, spec cards, change log, and handoff.
 
 ## Development Checks
 

@@ -26,7 +26,9 @@ This repository contains a Python MCP server for Siemens Plant Simulation.
 - Keep public MCP behavior generic and installable; project-specific assets or private reference docs belong in local workspaces or skills, not default server config.
 - Prefer narrow tool modules under `ps_mcp/tools/`.
 - Keep skill folders lowercase and hyphenated, with a required `SKILL.md`.
-- Treat `skills/flowsimulation-core/` as the shared core skill for future logistics-simulation conventions.
+- Treat `skills/flowsimulation-core/` as the entry skill: shared collaboration rules and routing to other skills.
+- Keep skills generic across domains (body shop, paint shop, final assembly, AGV/AMR, AS/RS, EMS, warehouses); put domain detail in `references/` files and project facts in project workspaces.
+- Every file path a `SKILL.md` mentions under `references/` or `scripts/` must exist (checked by `tests/test_skill_references.py`).
 
 ## Testing Guidelines
 

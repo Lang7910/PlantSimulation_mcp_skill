@@ -1,6 +1,6 @@
 ---
 name: logistics-process-modeling
-description: Check logistics-simulation input data, summarize station-level process flows, decide station granularity and naming, and draft simulation model abstractions in Markdown, HTML, Mermaid, or SVG. Use when Codex needs to turn multilingual process evidence, equipment lists, Gantt cycle-time sheets, safety-zone/layout data, AGV/APC/EMS information, or vehicle/model-variant rules into a clear manufacturing/logistics simulation flow and modeling plan.
+description: Check logistics-simulation input data, summarize station-level process flows, decide station granularity and naming, and draft simulation model abstractions in Markdown, HTML, Mermaid, or SVG. Use when the agent needs to turn multilingual process evidence, equipment lists, Gantt cycle-time sheets, safety-zone/layout data, AGV/APC/EMS information, or vehicle/model-variant rules into a clear manufacturing/logistics simulation flow and modeling plan.
 ---
 
 # Logistics Process Modeling

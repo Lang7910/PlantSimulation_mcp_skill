@@ -1,19 +1,76 @@
 ---
 name: flowsimulation-core
-description: Core Plant Simulation logistics modeling skill skeleton. Use when Codex needs shared project conventions, modeling assumptions, MCP tool usage patterns, or future reusable workflow guidance for Plant Simulation logistics simulation work.
+description: Entry skill for Siemens Plant Simulation logistics and manufacturing simulation work (body shop, paint shop, final assembly, AGV/AMR, AS/RS, EMS, conveyors, warehouses). Use at the start of any Plant Simulation project task, when reading a saved .psfm snapshot, writing or reviewing SimTalk for a model, planning a model change, or handing a project over between sessions. Sets the collaboration rules and routes to the specialised skills.
 ---
 
 # Flow Simulation Core
 
-Use this as the shared core skill for Plant Simulation logistics modeling work in this repository.
+Shared rules for agent work on Plant Simulation projects. Read this first, then load the specialised skill the task needs.
 
-## Current Scope
+## Skill Routing
 
-- Prefer explicit project and model paths discovered from the active agent workspace.
-- Use the Plant Simulation MCP tools for model connection, object inspection, SimTalk execution, tables, simulation control, and local documentation search.
-- Keep project evidence such as `.spp` files, drawings, process documents, and generated outputs outside this repository unless the user explicitly asks to version them.
-- Load specialized skills such as `logistics-process-modeling` or `ta-workbook-filler` when the task is about process abstraction, cycle-time workbooks, availability inputs, or capacity checks.
+| Task | Load |
+|---|---|
+| Any change to model logic or SimTalk: new routing, new control, bug fix, cleanup | `model-change-management` first, then `simtalk-engineering` |
+| Writing, reviewing, or refactoring SimTalk; running a code health check | `simtalk-engineering` |
+| Input-data audit, process flow, station granularity, naming, object abstraction | `logistics-process-modeling` |
+| TA/availability, cycle-time, safety-zone, input or theoretical-capacity workbooks | `ta-workbook-filler` |
+| "Can it be modeled this way", "why did this result happen", experiment comparison | `critical-logic-review` |
 
-## Future Expansion
+Several can apply at once. A request such as "add a repair loop" is a model change (`model-change-management`), will produce SimTalk (`simtalk-engineering`), and may need flow abstraction (`logistics-process-modeling`).
 
-This skill is intentionally a small installable core. Add stable shared conventions here as the logistics simulation workflow matures, and put detailed domain procedures into dedicated skills or `references/` files.
+## Collaboration Model
+
+The model has exactly one writer: the user's open Plant Simulation window.
+
+- Saved snapshots (`.psfm`, one text/YAML file per object) are **read-only** for the agent. If the agent edits a snapshot, the user's next save overwrites it, or the user must reopen the model to see it. Neither is acceptable.
+- Deliver every model change in chat as: object path, exact insertion or replacement point, complete paste-ready code, change class (see `model-change-management`), and how to verify it.
+- The user pastes, compiles, runs, and saves. After the save, read the new snapshot and confirm that what landed matches what was intended.
+- For models that must stay in an older version (for example 16.x `.spp`), the user saves a `.psfm` copy from a newer version for the agent to read and keeps editing the original. Treat the copy as possibly stale; ask which copy is current when several exist.
+- Do not use COM/MCP tools to drive the user's open model window unless the user explicitly asks. Prefer the saved snapshot as evidence.
+- Follow the project `AGENTS.md`; project rules override this skill.
+
+## Reading a `.psfm` Snapshot
+
+- Every object is a YAML file; frames and classes are directories. Method code is in a `Program: |` block scalar.
+- Instances under `Models/` often contain only `Origin` (a UUID). Follow `Origin` to the class in `ApplicationObjects/` or a frame template to find the actual `Program` or user-defined attributes. Report which level actually holds the code.
+- Distinguish component inheritance from a project's own `ObjectType` attribute; a copied class may still report the original type.
+- A snapshot saved after a run also holds runtime state: table contents, statistics, MU positions, attribute values. Use it as evidence for "what the last run did", and say whether the run was finished, reset, or frozen mid-run.
+- Snapshot folders on network or synced drives can be very slow. Copy the needed subtree to a scratch directory before running wide searches.
+- State what kind of evidence supports each claim: snapshot read, compiled by the user, short run, full run compared with a baseline, or screenshot.
+
+## Project Files
+
+A project should keep its durable memory in files, not in chat history. Templates live in this repository under `templates/project/`.
+
+| File | Purpose |
+|---|---|
+| `AGENTS.md` | Project facts and rules: current snapshot, model root, where code lives, inputs, naming, version, read-only rules |
+| `notes/open-questions.md` | Numbered questions for the customer or user; never delete, mark answered |
+| `notes/specs/*.md` | One spec card per decision point (routing, dispatch, buffer, release rule) |
+| `notes/changelog.md` | Change log and technical-debt ledger |
+| `notes/handoff.md` | Current state for the next session |
+| `notes/refactor-guide.md` | Optional: project-specific cleanup plan with progress checkboxes |
+
+If the project lacks these, propose creating them from the templates the first time they are needed; do not create a full set unasked for a one-off question.
+
+## Session Routine
+
+Start of session:
+
+1. Read `AGENTS.md` and `notes/handoff.md` if present.
+2. Identify the latest snapshot and compare it with what the handoff says was delivered.
+3. Check the debt ledger in `notes/changelog.md` before adding new features.
+
+End of a session that changed or planned model logic:
+
+1. Update `notes/changelog.md` (what, where, class, verification level).
+2. Update `notes/handoff.md` (done, pending user action, next step, open risks).
+3. Add new facts or rules to `AGENTS.md` only when they will matter again.
+
+## Domain Coverage
+
+Projects differ: body shop, paint shop, final assembly, AGV/AMR fleets, AS/RS and high-bay warehouses, EMS, conveyor networks, warehouses and distribution. Do not assume one domain's objects or rules apply to another.
+
+- Identify the domain mechanisms during the data audit: carriers or skids in a closed loop, transfer cars, lifts, turntables, continuous process sections versus indexed stations, sequencing or color buffers, repair and audit loops, storage and retrieval strategies, vehicle dispatch, charging, traffic control.
+- When a project's mechanism is not covered by any skill, write down the decision as a spec card and confirm it with the user instead of importing assumptions from another domain.

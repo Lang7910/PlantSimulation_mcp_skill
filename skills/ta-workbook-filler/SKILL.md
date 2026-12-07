@@ -1,13 +1,13 @@
 ---
 name: ta-workbook-filler
-description: Build, fill, audit, and derive logistics-simulation availability, cycle-time, safety-zone, input, and theoretical-capacity workbooks. Use when Codex needs to work with TA/availability calculation tables, station equipment counts, multilingual process PPT/PDF/Word evidence, Gantt-style cycle-time sheets, safety-zone or lockout-zone summaries, simulation input workbooks, model-variant cycle times, plant/manual loss factors, or theoretical line-capacity comparisons for manufacturing or logistics simulation across automotive body-in-white/welding or other production/logistics domains.
+description: Build, fill, audit, and derive logistics-simulation availability, cycle-time, safety-zone, input, and theoretical-capacity workbooks. Use when the agent needs to work with TA/availability calculation tables, station equipment counts, multilingual process PPT/PDF/Word evidence, Gantt-style cycle-time sheets, safety-zone or lockout-zone summaries, simulation input workbooks, model-variant cycle times, plant/manual loss factors, or theoretical line-capacity comparisons for manufacturing or logistics simulation across automotive body-in-white/welding or other production/logistics domains.
 ---
 
 # Logistics Simulation Workbook Filler
 
 Use this skill for workbook-driven logistics simulation inputs: station availability (TA), plant/manual loss, station cycle time (CT), safety-zone aggregation, simulation input tables, and theoretical line capacity.
 
-Use the `spreadsheets` skill and bundled workspace runtime for `.xlsx/.xls/.csv` work. Preserve source files unless the user explicitly asks to modify them; write derived workbooks, logs, and notes separately.
+Use the spreadsheet tooling available in the current agent environment for `.xlsx/.xls/.csv` work. Preserve source files unless the user explicitly asks to modify them; write derived workbooks, logs, and notes separately.
 
 ## Scope
 
@@ -157,8 +157,6 @@ Every derived workbook should include:
 
 Do not hide uncertainty. Mark unresolved items as `待确认` or `Review`.
 
-## References and Scripts
+## Automation
 
-Read `references/equipment_matching_rules.md` when equipment naming or TA-library matching is ambiguous.
-
-The scripts in `scripts/` are examples of repeatable workbook automation. Treat them as references, not universal tools: inspect and adapt them to the current workbook schema, sheet names, units, and station naming rules before running.
+When a workbook task repeats, write a small script for it in the project workspace, not in this skill. Inspect the current workbook schema, sheet names, units, and station naming rules before running any earlier script on a new workbook.
