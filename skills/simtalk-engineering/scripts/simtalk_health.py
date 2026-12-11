@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 PROGRAM_RE = re.compile(r"^(?P<indent>\s*)Program:\s*(?P<rest>.*)$")
+VALUE_RE = re.compile(r"^(?P<indent>\s+)Value:\s*(?P<rest>[|>].*)$")
 CONDITION_RE = re.compile(r"^\s*(waituntil|stopuntil|if|elseif|while|until)\b(.*)$", re.IGNORECASE)
 PRINT_RE = re.compile(r"^\s*(print|debug)\b", re.IGNORECASE)
 RANDOM_RE = re.compile(r"\bz_\w+\s*\(")
@@ -27,6 +28,10 @@ STRING_RE = re.compile(r'"([^"]*)"')
 OBJ_ATTR_RE = re.compile(r"\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\.(?=[A-Za-z_~])")
 CODE_HINT_RE = re.compile(r":=|\bend\b|\bif\b|\bwaituntil\b|\breturn\b|\(.*\)")
 SPLIT_RE = re.compile(r"\s+(?:and|or)\s+", re.IGNORECASE)
+# Assignment written with `=` (`obj.v_Part = part`). Saved run state shows SimTalk executes it as an
+# assignment, but it reads like a comparison; flag for consistency with `:=`.
+COMPARE_STMT_RE = re.compile(r"^\s*[A-Za-z_@?~][\w.@?~]*(?:\[[^\]]*\])?\s*=(?!=)")
+STATEMENT_KEYWORDS = re.compile(r"^\s*(if|elseif|else|while|until|waituntil|stopuntil|return|case|when|var|param|for|repeat|switch|inspect|print|debug)\b", re.IGNORECASE)
 # Built-in library and tool code that is not project code. Disable with --all.
 DEFAULT_EXCLUDE_TOP = ("BasicObjects", "Tools", "TestModel")
 DEFAULT_EXCLUDE_SEGMENTS = ("internal",)
@@ -63,6 +68,31 @@ def _block_lines(raw: list[str], start: int, base_indent: int) -> list[str]:
     return body
 
 
+def _method_attribute_name(raw: list[str], value_idx: int, indent: int) -> str | None:
+    """Name of a method-type user-defined attribute whose `Value:` is at raw[value_idx], else None.
+
+    Matches entries such as:
+        $CustomAttributes:
+        -
+         Name: OnExit
+         DataType: method
+         Value: |+1
+    """
+    name = None
+    is_method = False
+    for line in reversed(raw[max(0, value_idx - 12):value_idx]):
+        stripped = line.strip()
+        cur_indent = len(line) - len(line.lstrip(" "))
+        if cur_indent < indent or stripped == "-" or stripped.startswith("- "):
+            break
+        if cur_indent == indent:
+            if stripped.startswith("Name:"):
+                name = stripped.split(":", 1)[1].strip().strip('"')
+            elif stripped == "DataType: method":
+                is_method = True
+    return (name or "method_attribute") if is_method else None
+
+
 def _unquote_inline(rest: str) -> list[str]:
     rest = rest.strip()
     if rest.startswith('"') and rest.endswith('"') and len(rest) >= 2:
@@ -81,13 +111,18 @@ def extract_methods(root: Path, include_library: bool = False) -> tuple[list[Met
             raw = yaml_path.read_text(encoding="utf-8", errors="replace").splitlines()
         except OSError:
             continue
+        rel = yaml_path.relative_to(root).with_suffix("").as_posix()
         for i, line in enumerate(raw):
             match = PROGRAM_RE.match(line)
-            if not match:
-                continue
+            if match:
+                label = rel if not match.group("indent") else f"{rel}#line{i + 1}"
+            else:
+                match = VALUE_RE.match(line)
+                attr = _method_attribute_name(raw, i, len(match.group("indent"))) if match else None
+                if attr is None:
+                    continue
+                label = f"{rel}.{attr}"
             rest = match.group("rest").strip()
-            rel = yaml_path.relative_to(root).with_suffix("").as_posix()
-            label = rel if not match.group("indent") else f"{rel}#line{i + 1}"
             if rest.startswith("[$"):
                 encrypted += 1
                 continue
@@ -135,7 +170,9 @@ def analyse(methods: list[Method], names: set[str] | None, long_limit: int):
     long_conditions = []
     fragment_counts: Counter[str] = Counter()
     fragment_where: dict[str, set[str]] = defaultdict(set)
+    fragment_display: dict[str, str] = {}
     prints = []
+    compare_stmts = []
     commented = []
     stale_labels = []
 
@@ -147,6 +184,7 @@ def analyse(methods: list[Method], names: set[str] | None, long_limit: int):
         in_block_comment = False
         block_start = 0
         dash_run: list[int] = []
+        prev_code = ""
 
         def flush_dash_run():
             if len(dash_run) >= 3:
@@ -179,6 +217,9 @@ def analyse(methods: list[Method], names: set[str] | None, long_limit: int):
             code = _strip_comment(line)
             root_paths += len(ROOT_PATH_RE.findall(code))
             randoms += len(RANDOM_RE.findall(code))
+            continuation = re.search(r"(\band|\bor|\bnot|[,(+\-*/<>=])\s*$", prev_code, re.IGNORECASE)
+            if not continuation and ":=" not in code and not STATEMENT_KEYWORDS.match(code) and COMPARE_STMT_RE.match(code):
+                compare_stmts.append((m.path, n, stripped[:100]))
             if PRINT_RE.match(code):
                 prints.append((m.path, n, stripped[:100]))
             case_match = CASE_LABEL_RE.match(code)
@@ -189,6 +230,7 @@ def analyse(methods: list[Method], names: set[str] | None, long_limit: int):
                         label = label.strip()
                         if re.fullmatch(r"[A-Za-z_]\w*", label) and re.search(r"\d", label) and label not in names:
                             stale_labels.append((m.path, n, label))
+            prev_code = code.rstrip()
             cond = CONDITION_RE.match(code)
             if cond:
                 if len(code.strip()) > long_limit:
@@ -198,12 +240,15 @@ def analyse(methods: list[Method], names: set[str] | None, long_limit: int):
                     for k in range(len(parts) - size + 1):
                         window = " and ".join(parts[k:k + size])
                         if "X." in window:
-                            fragment_counts[window] += 1
-                            fragment_where[window].add(m.path)
+                            key = window.lower()  # SimTalk names are case-insensitive
+                            fragment_display.setdefault(key, window)
+                            fragment_counts[key] += 1
+                            fragment_where[key].add(m.path)
         flush_dash_run()
         m.stats = {"code_lines": code_lines, "root_paths": root_paths, "randoms": randoms, "case_labels": case_labels}
 
-    return long_conditions, fragment_counts, fragment_where, prints, commented, stale_labels
+    fragment_counts.display = fragment_display  # type: ignore[attr-defined]
+    return long_conditions, fragment_counts, fragment_where, prints, commented, stale_labels, compare_stmts
 
 
 def short(path: str) -> str:
@@ -212,7 +257,7 @@ def short(path: str) -> str:
 
 
 def render(root: Path, methods, encrypted, results, top: int, long_limit: int, names_checked: bool) -> str:
-    long_conditions, fragment_counts, fragment_where, prints, commented, stale_labels = results
+    long_conditions, fragment_counts, fragment_where, prints, commented, stale_labels, compare_stmts = results
     total_lines = sum(m.stats["code_lines"] for m in methods)
     repeated = [(c, f) for f, c in fragment_counts.items() if c >= 3]
     repeated.sort(reverse=True)
@@ -232,6 +277,7 @@ def render(root: Path, methods, encrypted, results, top: int, long_limit: int, n
         f"| Methods over 200 code lines | {sum(1 for m in methods if m.stats['code_lines'] > 200)} |",
         f"| Conditions over {long_limit} chars | {len(long_conditions)} |",
         f"| Condition fragments repeated 3+ times | {len(kept)} |",
+        f"| Assignments written with `=` instead of `:=` | {len(compare_stmts)} |",
         f"| print/debug statements | {len(prints)} |",
         f"| Commented-out code regions | {len(commented)} |",
         f"| Hard-coded root paths | {sum(m.stats['root_paths'] for m in methods)} |",
@@ -252,8 +298,9 @@ def render(root: Path, methods, encrypted, results, top: int, long_limit: int, n
     out.append("")
 
     out += ["## Repeated Condition Fragments", "", "Object names normalised to `X`. Candidates for a helper (if) or monitor flag (waituntil).", "", "| Count | Methods | Fragment |", "|---|---|---|"]
+    display = getattr(fragment_counts, "display", {})
     for c, f in kept[:top]:
-        frag = f.replace("|", "\\|")
+        frag = display.get(f, f).replace("|", "\\|")
         out.append(f"| {c} | {len(fragment_where[f])} | `{frag[:160]}` |")
     out.append("")
 
@@ -261,6 +308,10 @@ def render(root: Path, methods, encrypted, results, top: int, long_limit: int, n
     out += ["## Random-Number Calls by Method", "", "| Method | Calls |", "|---|---|"]
     for m in sorted(rnd, key=lambda x: -x.stats["randoms"])[:top]:
         out.append(f"| `{short(m.path)}` | {m.stats['randoms']} |")
+    out.append("")
+
+    out += ["## Assignments Written With `=`", "", "Executed as assignments, but they read like comparisons. Prefer `:=`.", ""]
+    out += [f"- `{short(p)}` line {n}: `{t}`" for p, n, t in compare_stmts[: top * 2]] or ["- none"]
     out.append("")
 
     out += ["## print / debug", ""]

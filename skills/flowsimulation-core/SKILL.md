@@ -73,4 +73,5 @@ End of a session that changed or planned model logic:
 Projects differ: body shop, paint shop, final assembly, AGV/AMR fleets, AS/RS and high-bay warehouses, EMS, conveyor networks, warehouses and distribution. Do not assume one domain's objects or rules apply to another.
 
 - Identify the domain mechanisms during the data audit: carriers or skids in a closed loop, transfer cars, lifts, turntables, continuous process sections versus indexed stations, sequencing or color buffers, repair and audit loops, storage and retrieval strategies, vehicle dispatch, charging, traffic control.
+- Domain references live in `logistics-process-modeling/references/` (AS/RS, AGV/AMR so far). Read the matching one before modeling that part of a system.
 - When a project's mechanism is not covered by any skill, write down the decision as a spec card and confirm it with the user instead of importing assumptions from another domain.

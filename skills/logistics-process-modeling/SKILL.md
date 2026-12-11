@@ -123,6 +123,15 @@ Use the simplest object that preserves the behavior the simulation must test.
 - Use `SetupLoss` or equivalent logic for batch/model switching when the loss is mainly timing; use route-control logic when model switching changes physical path.
 - Represent APC/AGV/EMS only to the degree needed for the study: as a buffer, transfer, source/drain interface, route network, dispatch resource, or external assumption.
 
+## Domain References
+
+Read the matching reference during the data audit and before writing spec cards for that domain:
+
+- `references/asrs.md`: stacker cranes, miniload, shuttle systems, lifts, high-bay warehouses.
+- `references/agv-amr.md`: AGV/AMR fleets, line feeding, tugger trains, vendor AGV libraries.
+
+Each reference covers: choosing the abstraction level, data to collect, spec card questions, implementation skeleton or library guidance, validation, and pitfalls seen in real models. For a domain without a reference (paint shop, final assembly, EMS, warehouse picking), use the same headings in the project notes, and add a reference here once the guidance is general enough to reuse.
+
 ## Output Formats
 
 Markdown is the default because it is compact and easy to review. HTML can be better for visual summaries, tables, and clickable sections, but can consume more context and authoring effort. Mermaid or SVG can be used for diagrams when useful.

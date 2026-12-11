@@ -54,19 +54,33 @@ def test_simtalk_health_script_reports_on_minimal_snapshot(tmp_path):
             ' case "_99XX999"',
             " end",
             " var r := z_uniform(1, 0, 1)",
+            " o.v_Part = o",
+            " if o.Empty and",
+            " o.v_Part = o",
+            " end",
+            " if o.v_Part = o",
+            " end",
         ]
     )
     (snap / "Models" / "Model" / "m_test.yaml").write_text(
         "InternalClassType: Method\nName: m_test\nProgram: |+1\n" + body + "\nUUID: x\n", encoding="utf-8"
     )
     (snap / "Models" / "Model" / "m_secret.yaml").write_text("Program: [$,abc]\n", encoding="utf-8")
+    (snap / "Models" / "Model" / "Line.yaml").write_text(
+        "InternalClassType: Line\nName: Line\n$CustomAttributes:\n-\n Name: OnExit\n ID: 1\n DataType: method\n"
+        " Value: |+1\n  @.Stopped := True\n-\n Name: v_Ready\n ID: 2\n DataType: boolean\n Value: false\n"
+        "-\n Name: OnInherited\n ID: 3\n $DataType: method\n",
+        encoding="utf-8",
+    )
 
     methods, encrypted = module.extract_methods(snap)
     assert encrypted == 1
-    assert [m.path for m in methods] == ["Models/Model/m_test"]
+    assert sorted(m.path for m in methods) == ["Models/Model/Line.OnExit", "Models/Model/m_test"]
+    methods = [m for m in methods if m.path == "Models/Model/m_test"]
     results = module.analyse(methods, module.collect_object_names(snap), 150)
-    _, fragments, _, prints, _, stale = results
-    assert fragments["X.Empty and not X.EntranceLocked and not X.Failed"] == 3
+    _, fragments, _, prints, _, stale, compare_stmts = results
+    assert fragments["x.empty and not x.entrancelocked and not x.failed"] == 3
     assert len(prints) == 1
     assert [label for _, _, label in stale] == ["_99XX999"]
     assert methods[0].stats["randoms"] == 1
+    assert [text for _, _, text in compare_stmts] == ["o.v_Part = o"]

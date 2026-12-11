@@ -13,6 +13,9 @@ Use with `model-change-management`: that skill decides what to change; this one 
 - **`waituntil` can only watch observable attributes, user-defined attributes, and global variables.** It cannot watch the return value of a user method, so a condition cannot be shortened by wrapping it in a method inside `waituntil`. `if` can call methods. To shorten a `waituntil`, use a monitor process that maintains a boolean attribute (see `references/patterns.md`).
 - Keep array literals (`object[] := [a, b, c]`), parameter lists, and single expressions on one physical line; break code only at block boundaries. Indent `if`, `switch`, `for`, `while` blocks normally.
 - `waituntil` without a defined release event can hang forever. For every wait, name the event that releases it.
+- **SimTalk names are case-insensitive.** `Row` and `row` are the same variable; using both for different purposes silently overwrites one with the other. Use distinct names.
+- A statement `a = b` is executed as an assignment, but it reads like a comparison. Always write `:=` for assignment.
+- Refer to table columns by name (`t["Depth", i]`, `t.sort("Depth", "down")`), not by number. Column numbers break silently when a method is reused with a table of a different layout.
 - Several methods resumed at the same time point run in an order that the model does not guarantee unless priorities (`prio`) say so. Logic that depends on that order is fragile.
 
 ## Structural Rules
@@ -54,7 +57,7 @@ Monitor-flag rules: use the flag only in `waituntil`; use the live helper in `if
 python -I scripts/simtalk_health.py <snapshot.psfm> --out health.md
 ```
 
-It reports the longest methods, long conditions, repeated condition fragments (object names normalised to `X`), `print`/`debug` statements, commented-out code, hard-coded `root.` paths, random-number calls per method, and `case` labels that match no object name in the snapshot. Run it at project handoff and after cleanup steps; compare the summary numbers over time. Treat the findings as review prompts, not automatic errors.
+It reports the longest methods, long conditions, repeated condition fragments (object names normalised to `X`), `print`/`debug` statements, assignments written with `=` instead of `:=`, commented-out code, hard-coded `root.` paths, random-number calls per method, and `case` labels that match no object name in the snapshot. Run it at project handoff and after cleanup steps; compare the summary numbers over time. Treat the findings as review prompts, not automatic errors.
 
 Built-in library folders (`BasicObjects`, `Tools`, `TestModel`, any `internal` folder) are skipped by default; pass `--all` to include them. Line numbers count from the first line of the method body, as in the method editor.
 
