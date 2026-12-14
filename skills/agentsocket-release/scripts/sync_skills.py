@@ -10,7 +10,7 @@ import sys
 
 
 SKILLS = ("inspect", "modeling", "library", "diagnostics", "release")
-CLIENTS = ("agent_socket.py", "browse_members.py")
+CLIENTS = ("agent_socket.py", "browse_members.py", "watch_agent.py")
 # First release, read operations, write operations. Review new operations before packaging.
 GROUPS = (
     ("基础", "status list inspect get cell", "create set setcell connect delete"),
@@ -19,6 +19,7 @@ GROUPS = (
     ("1.3", "framelist frameinspect frameget framecell",
      "framecreate frameset framesetcell frameconnect frameinstantiate instantiate"),
     ("1.4", "members attributes methods controls custom getmany getall inheritance distribution", ""),
+    ("1.4.1", "health errors", ""),
 )
 VERSION = r"\d+\.\d+(?:\.\d+)?"
 VERSION_LINE = re.compile(rf'^  agentsocket-version: "({VERSION})"$', re.M)
@@ -81,7 +82,11 @@ def planned_files(source: Path, skills: Path) -> tuple[str, dict[Path, str]]:
     if not heading:
         raise ValueError("组件 README 缺少版本标题。")
     version = heading[1]
-    check_commands(read(source / "simtalk" / "ASDispatch.simtalk"))
+    dispatch = read(source / "simtalk" / "ASDispatch.simtalk")
+    declared = re.search(rf'reply\["version"\]\s*:=\s*"({VERSION})"', dispatch)
+    if not declared or declared[1] != version:
+        raise ValueError("ASDispatch 与 README 版本不一致，请核实发布版本。")
+    check_commands(dispatch)
     files = {}
     for name in SKILLS:
         path = skills / f"agentsocket-{name}" / "SKILL.md"
@@ -122,7 +127,7 @@ def main() -> int:
     parser.add_argument("--skills", type=Path, default=Path("skills"), help="技能仓库中的 skills 目录")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="只检查差异（默认）")
-    mode.add_argument("--update", action="store_true", help="同步版本、命令表和两份客户端")
+    mode.add_argument("--update", action="store_true", help="同步版本、命令表、客户端及观察工具")
     args = parser.parse_args()
     try:
         return sync(args.source, args.skills, args.update)

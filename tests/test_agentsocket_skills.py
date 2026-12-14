@@ -58,9 +58,28 @@ def test_exporter_stops_at_status_on_legacy_component(monkeypatch):
         exporter["capture"](LegacyBridge(), "Station")
 
 
+def test_watcher_respects_advertised_capabilities(monkeypatch):
+    monkeypatch.syspath_prepend(str(INSPECT / "scripts"))
+    sample = runpy.run_path(str(INSPECT / "scripts/watch_agent.py"))["sample"]
+    status = dict(ok=True, root=".Model", rootUuid="id", bridge=".Model.Socket", extensions=[])
+    assert sample(None, status)["source"] == "status"
+
+    class Bridge:
+        def request(self, op, **args):
+            if op == "health":
+                return dict(status, historyAvailable=True, latest=5)
+            assert op == "errors" and args == {"after": 4}
+            return dict(status, items=[{"seq": 5}], latest=5, truncated=False, cursorAhead=False)
+
+    result = sample(Bridge(), dict(status, extensions=["health", "errors"]), cursor=4)
+    assert result["newErrors"] == [{"seq": 5}]
+    assert result["simulationError"] is None
+
+
 def dispatch(reads=READS, writes=WRITES, extensions=EXTENSIONS):
     return f'''switch op
 case "status"
+    reply["version"] := "9.9.1"
     reply["extensions"] := {json.dumps(extensions)}
 case {json.dumps([s for s in reads if s != "status"])[1:-1]}
 case {json.dumps(writes)[1:-1]}
@@ -104,10 +123,13 @@ def test_patch_release_sync_is_scoped_and_idempotent(tmp_path):
     assert RELEASE["VERSION_LINE"].search(updated)[1] == "9.9.1"
     assert updated.split("---", 2)[2] == original.split("---", 2)[2]
     assert {p.name for p in skills.rglob("*") if p.is_file()} == {
-        "SKILL.md", "agent_socket.py", "browse_members.py", "capabilities.md"
+        "SKILL.md", "agent_socket.py", "browse_members.py", "watch_agent.py", "capabilities.md"
     }
     (source / "agent_socket.py").write_text("# " + "a" * 64, encoding="utf-8")
     prior_client = (target / "scripts/agent_socket.py").read_bytes()
     with pytest.raises(ValueError, match="agent_socket.py"):
         sync(source, skills, update=True)
     assert (target / "scripts/agent_socket.py").read_bytes() == prior_client
+    (source / "README.md").write_text("## v9.9.2 维护版\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="ASDispatch"):
+        sync(source, skills, update=True)

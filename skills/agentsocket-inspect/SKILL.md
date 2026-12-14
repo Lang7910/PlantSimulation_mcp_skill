@@ -2,7 +2,7 @@
 name: agentsocket-inspect
 description: 通过 Siemens Plant Simulation 的 AgentSocket 本机接口连接用户已打开的模型，查看实时状态、在制品、对象属性、方法签名、控制绑定和继承来源，或导出成员浏览表。适用于在线查询和接口能力识别。仅分析已保存的 PSFM 时用 flowsimulation-core。
 metadata:
-  agentsocket-version: "1.4"
+  agentsocket-version: "1.4.1"
 ---
 
 # AgentSocket 实时查询
@@ -14,6 +14,8 @@ metadata:
 3. 以在线 `extensions` 逐项判断扩展能力。协议号 `1`、客户端版本和模型文件名都不能证明某个命令已部署。见[命令与版本对照](references/capabilities.md)。旧组件可先用 `list`、`inspect` 和开放的单项 `get`，不要因某个命令缺失就把字段当成空值。
 
 客户端只连接本机，默认端口 30012。密钥默认从脚本同目录读取。使用技能内的客户端时，把 `$client` 设为该脚本的完整路径，在模型目录运行 `py $client --key-file .\.agentsocket.key status`，并对后续命令保留同一参数。只传路径，不展示、复制或随模型分发密钥。不接管窗口，不写 PSFM。
+
+核实运行或报错时，若对应扩展存在，查 `py agent_socket.py health` 和 `py agent_socket.py errors`。需要连续观察时用随附的[本机观察工具](scripts/watch_agent.py)，例如 `py watch_agent.py --samples 5 --interval 1`。该脚本同样支持 `--key-file`。请求历史不涵盖独立的仿真错误，窗口提示和日志证据按 `agentsocket-diagnostics` 解释。
 
 ## 选择查询
 

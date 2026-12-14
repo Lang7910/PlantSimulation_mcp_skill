@@ -67,10 +67,10 @@ These skills use the local AgentSocket component in a Plant Simulation model. Th
 
 | Skill | Use |
 | --- | --- |
-| [agentsocket-inspect](skills/agentsocket-inspect/SKILL.md) | Connect, inspect values and inheritance, export a member table. Includes the client and exporter. |
+| [agentsocket-inspect](skills/agentsocket-inspect/SKILL.md) | Connect, inspect values and inheritance, export a member table. Includes the client, exporter and read-only watcher. |
 | [agentsocket-modeling](skills/agentsocket-modeling/SKILL.md) | Edit model instances, connections, custom members and table cells. |
 | [agentsocket-library](skills/agentsocket-library/SKILL.md) | Build managed library classes and place their instances. |
-| [agentsocket-diagnostics](skills/agentsocket-diagnostics/SKILL.md) | Diagnose connection errors, uncertain writes and simulation faults. |
+| [agentsocket-diagnostics](skills/agentsocket-diagnostics/SKILL.md) | Correlate request errors with readbacks, Windows dialog hints and optional console log evidence. |
 | [agentsocket-release](skills/agentsocket-release/SKILL.md) | Check and synchronize skills with a local AgentSocket source tree. |
 
 For release checks, run `py skills/agentsocket-release/scripts/sync_skills.py --source "$source" --check` from the repository root with `$source` set to the component project directory. See the [command matrix](skills/agentsocket-inspect/references/capabilities.md) for version coverage.

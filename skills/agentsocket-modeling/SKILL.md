@@ -2,7 +2,7 @@
 name: agentsocket-modeling
 description: 在用户授权下用 Plant Simulation AgentSocket 修改实时模型中的实例、物料流连接、标量属性、DataTable 单元格和固定自定义成员。用于实际建模和改后验证。修改类模板或从类库实例化时用 agentsocket-library。
 metadata:
-  agentsocket-version: "1.4"
+  agentsocket-version: "1.4.1"
 ---
 
 # AgentSocket 模型修改
@@ -34,4 +34,4 @@ metadata:
 - `py agent_socket.py addattr 加工A AS_TargetQty integer 12 --uuid $stationId`。上列六种物料流对象可新增 integer、real、boolean、string、time 标量。回读类型和初值。
 - `py agent_socket.py addmethod 加工A AS_Remaining --uuid $stationId`。仅 Station 且已具有整数 `AS_TargetQty` 时支持此固定方法。用 `inspect` 检查定义，不执行方法。自定义源码或绑定控制不在该命令范围内。
 
-结束时列出路径、UUID、原值、新值、回读结果和未完成项。超时、断线或 UUID 冲突先停止写入，按原身份核实是否已生效。不要重放结果未知的请求。明确变更仅在内存中，由用户决定是否保存。
+结束时列出路径、UUID、原值、新值、回读结果和未完成项。超时、断线或 UUID 冲突先停止写入，按原身份核实是否已生效。支持错误历史时用请求 ID 和错误序号辅助定位，不能凭历史为空就重发。明确变更仅在内存中，由用户决定是否保存。

@@ -2,14 +2,21 @@
 name: agentsocket-diagnostics
 description: 诊断 Siemens Plant Simulation AgentSocket 连不上、权限拒绝、UUID 冲突、命令缺失、SimTalk 报错、弹窗阻塞和写入超时。用于确定一次操作是否生效、哪些错误能在线感知以及如何安全恢复。
 metadata:
-  agentsocket-version: "1.4"
+  agentsocket-version: "1.4.1"
 ---
 
 # AgentSocket 故障诊断
 
 先保留故障请求的操作名、时间、路径、原 UUID、期望值、错误码和可得的请求 ID，排除密钥及敏感正文。写请求结果未知时暂停后续写入。只在本机用项目客户端执行 `py agent_socket.py status`。用随 `agentsocket-inspect` 提供的客户端时在子命令前加 `--key-file` 指向模型目录的密钥文件。核对 `ok`、`root`、`rootUuid`、`bridge`、`mode`、`canEdit`、`running`、`simTime`、`extensions`。
 
-## 先判断证据来自哪里
+## 选择能得到的证据
+
+- 先核对在线 `extensions`。开放 `health` 时运行 `py agent_socket.py health`，看 `controllerState`、`simTime`、`consoleLogActive`、`historyAvailable`、`latest`、`lastError`。`simulationError=null`、`dialogOpen=null` 均表示未知。旧版保持 `status` 加对象回读。
+- 若开放 `errors` 且 `historyAvailable=true`，先用 `py agent_socket.py errors`。假如上次返回的 `latest` 是 12，后续用 `py agent_socket.py errors --after 12`。将回包的 `errorSeq` 与条目 `seq`、可得的 `id` 关联。先确认同一实例。记录在连接之间共享，可能随保存保留。不要把其他请求的最近错误归因于本次写入。
+- 保留最近 20 条已进入操作分发的失败摘要。`truncated` 表示遗漏较早记录。`cursorAhead` 时重新核对模型和实例，再从 0 开始。鉴权、解析、诊断命令本身及批量回包内单项失败另查即时响应。错误正文只在即时回包里。缺失记录不能证明成功。
+- `history_unavailable` 常见于只更新 ASDispatch 的旧组件。v1.4.1 完整升级还要更新同版的 AgentSocketCallback 与 ASOnError，保留 ASHandle.ErrorHandler。用户确认升级后再按发布说明操作。
+
+## 按错误处理
 
 | 现象 | 处理 |
 | --- | --- |
@@ -37,7 +44,11 @@ metadata:
 
 ## 仿真中的错误和弹窗
 
-`status.ok=true` 只证明本次状态查询成功。独立触发的入口控制、后台方法错误、调试器和模态对话框可能不经过 Socket 请求。时钟不变也可能是暂停、事件耗尽或等待。当前接口没有全局错误流或弹窗列表。
+`status.ok=true` 只证明本次状态查询成功。独立触发的入口控制、后台方法错误、调试器和模态对话框可能不经过 Socket 请求。时钟不变也可能是暂停、事件耗尽或等待。
+
+1. 若本地有 `watch_agent.py`，用 `py watch_agent.py --samples 5 --interval 1` 做有限次观察。可用项目脚本或 `agentsocket-inspect` 随附工具，后者用 `--key-file` 指向模型同目录的本机密钥。旧组件自动退回 status。超时后只查看已经取得的证据。
+2. Windows 下 `windows.available` 表示是否识别到本次回环连接对应的 Plant Simulation 进程并完成检查。`dialogs` 是可见顶层标准对话框数，`disabledOwners` 提示可能存在模态窗口，`debugHints` 是标题线索。普通对话框也可能被统计。零计数不能排除短暂弹窗或内嵌调试器。
+3. 如有用户指定的本机控制台日志，可加 `--console-log .\console.log`。只匹配最后 64 KiB 中的 2404 英文方法错误。用 `console.lastMatch` 的时间、方法路径及行号核对本次运行。日志可能属于旧副本或上次运行，不把匹配结果当作本次请求的返回值。
 
 - 用户窗口保持原状，不通过 COM 接管或自动点击弹窗。使用已提供的弹窗截图、控制台日志、方法路径和行号核实。缺少证据时明确哪些现象尚无法确认。
 - 仅在任务需要且已授权的隔离副本中，按项目测试流程确认新进程归属，使用独立端口。2404 可在复现前启用 `SetStopSimulationOnError(1)` 和 `OpenConsoleLogFile`，再核对 `HasSimulationError` 与控制台记录。单独抑制消息框并不能证明仿真没有出错。不要对用户窗口应用这些设置。
