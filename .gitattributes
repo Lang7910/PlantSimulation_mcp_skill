@@ -1,0 +1,2 @@
+components/*.psobj binary
+components/AgentSocket.json text eol=lf

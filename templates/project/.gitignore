@@ -1,0 +1,7 @@
+# Keep model credentials, staged code and local simulation files private.
+.agentsocket.key
+.agentsocket-*.simtalk
+*.spp
+*.spp.bak
+*.psfm/
+*.jsonl

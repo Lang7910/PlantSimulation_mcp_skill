@@ -1,0 +1,74 @@
+# 把一个新项目接到 AgentSocket
+
+在同一台电脑上使用 Plant Simulation 2404 和 Python 3.10+。以下命令从仓库根目录运行。普通连接仅用 Python 标准库，可以把仓库留在固定位置，项目目录无需存放脚本。
+
+## 第一次接入
+
+1. 先把工作模型另存为本机固定路径的 `.spp`。在类库根节点 Basis 通过 **Load Object** 导入 [AgentSocket.psobj](components/AgentSocket.psobj)，确认得到 `.AgentSocket.AgentSocket`。已有同名类的模型应先备份、核对版本和升级方式，避免覆盖原类。
+2. 从类库把 **一个** AgentSocket Frame 实例拖入要协作的根 Frame，例如 `.Models.Model`。这决定相对路径 `.` 的范围。保持类模板和实例的 Socket 关闭、菜单为只读，保存一次。工作模型已经带有类和实例时无需再次导入。
+3. 把下面的路径改成自己的文件。初始化只在同目录创建缺失的 `.agentsocket.key`，已有密钥会保留。目录内多份模型共用这一文件。不同项目建议使用不同目录。
+
+```powershell
+$model = 'D:\Projects\Line A\models\Line.spp'
+py .\setup_project.py $model
+```
+
+4. 由使用者打开 **实例** `.Models.Model.AgentSocket.Socket`，确认 TCP Server、端口 30012，勾选 **On** 并 **Apply**。保持只读即可查询，无需运行仿真。若模型阻止计算机访问，请在可信工作副本上确认 Socket 和同目录文件访问权限。
+5. 在同一个 PowerShell 窗口检查连接。检查模式不会创建密钥。修改过端口时追加 `--port 端口号`，每个端口只启用一个实例。
+
+```powershell
+py .\setup_project.py $model --check
+```
+
+看到 `ok=true` 后，核对 `root`、`rootUuid`、`bridge`、`mode`、`canEdit`、`running` 和 `extensions`。v2 的检查还会用模型路径和实例 UUID 校验在线 `modelId`，防止连到另存的同 UUID 副本。路径大小写、映射盘或另存位置不同可能导致校验不通过。按 Plant Simulation 实际打开的完整路径再检查。旧版缺少文件身份，改用下方的 `status` 手工确认实例。
+
+## 日常使用
+
+回到已接入的项目，只需确认目标实例 Socket 已开启，再读 `status`。项目可以只保留工作模型、本机密钥以及自己的项目文件。以下命令演示如何直接调用仓库里的客户端。
+
+```powershell
+$client = '.\skills\agentsocket-inspect\scripts\agent_socket.py'
+$key = Join-Path (Split-Path -Parent $model) '.agentsocket.key'
+py $client --key-file $key status
+py $client --key-file $key list
+py $client --key-file $key inspect EventController
+py $client --key-file $key get EventController SimTime
+```
+
+- 多模型并行时用不同端口。v2 的后续命令可在子命令前加 `--model-id $id`，使用刚核实的身份。模型移动或另存后重新检查。
+- 需要修改时由用户明确授权，停止仿真并在实例菜单切换到“允许修改”。先读取目标值和 UUID，提交后回读核实。发生超时先核实结果，避免重复写入。用户决定保存，建议先恢复只读、关闭实例 Socket 再保存。
+- 客户端只连接 127.0.0.1。Plant Simulation 的服务端可能监听所有网卡。只在可信本机环境使用，禁止对外开放或转发端口。不要把密钥内容粘贴到聊天、命令行或配置中，也不要随仓库、模型或备份分发。
+- 认证失败先核对所选文件夹、密钥路径和访问权限。不要自动重建密钥。旧版缺少扩展时按 [命令对照](skills/agentsocket-inspect/references/capabilities.md) 选择支持的操作。
+
+## 各个文件有什么用
+
+| 文件 | 使用场景 |
+| --- | --- |
+| `AgentSocket.psobj` | 一次性导入的类库，保存进模型后即随工作模型保留 |
+| `agent_socket.py` | 核心客户端，负责连接、请求、响应校验和命令行 |
+| `browse_members.py` | 导出对象成员、属性和继承信息 |
+| `watch_agent.py` | 只读观察请求错误、窗口和可选日志线索 |
+| `table_io.py` | DataTable 数据导入、导出 |
+| `run_experiment.py` | 仿真实验和结果核验 |
+| `agent_batch.py` | 批量预览、修改、写入日志、复核和受控回退 |
+| `spp_backup.py` | 对已经保存的 SPP 制作备份和恢复副本，无法捕获未保存的更改 |
+| 发布包里的 `demo-AgentSocket.spp` 和三份 `.simtalk` | 独立演示或升级已有组件，用完整类库新建项目时可跳过 |
+
+七个 Python 文件都在 [同一个脚本目录](skills/agentsocket-inspect/scripts/)。直接使用核心客户端可只取 `agent_socket.py`。需要其他工具时建议保留整个目录，部分工具会导入同目录模块。使用这些脚本时按各自的 `--help` 指定模型目录密钥路径，默认密钥位置在脚本旁。
+
+## 给 Agent 配置技能
+
+手动使用 Python 客户端无需安装 Skill。希望 Codex 等 Agent 知道如何选命令、校验身份、处理错误时，给对应的 Agent 环境装一次即可。已有本地副本时先对比版本。下面的可选 PowerShell 示例只复制缺少的技能，跳过已存在的目录。也可以在项目说明里指向本仓库的相应技能文件。
+
+```powershell
+$homeDir = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
+$dest = Join-Path $homeDir 'skills'
+$null = New-Item -ItemType Directory -Force -Path $dest
+foreach ($name in 'flowsimulation-core','agentsocket-inspect','agentsocket-modeling','agentsocket-library','agentsocket-diagnostics') {
+    $to = Join-Path $dest $name
+    if (Test-Path -LiteralPath $to) { Write-Output "已存在，保留 $name" }
+    else { Copy-Item -LiteralPath (Join-Path '.\skills' $name) -Destination $to -Recurse }
+}
+```
+
+完成后重启或刷新对应的 Agent。编写业务逻辑可再配 `model-change-management` 和 `simtalk-engineering`。维护组件和发布时才需要 `agentsocket-release`。安装技能不会更新已打开的模型。每个项目可使用 [项目模板](templates/project/README.md) 记录本机路径、端口、根 Frame 和授权规则。

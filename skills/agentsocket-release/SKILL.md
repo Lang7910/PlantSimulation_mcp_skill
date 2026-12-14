@@ -26,6 +26,10 @@ metadata:
 3. 检查客户端源码可分发后，运行 `py skills/agentsocket-release/scripts/sync_skills.py --source $source --update`。它刷新五份版本元数据、命令对照表及 `agent_socket.py`、`browse_members.py`、`watch_agent.py`、`table_io.py`、`run_experiment.py`、`agent_batch.py`、`spp_backup.py`，保留手写正文。审阅差异，再运行 `--check`。
 4. 运行 `py -m pytest -q` 及技能验证器，核对命令示例能被客户端解析。按变更场景验证真实返回或隔离测试，包括旧版缺少扩展时的处理。报告源码版本、在线能力、验证情况与待升级项。技能仓库更新不会替换已打开的模型或已安装的技能。
 
+## 通用类库
+
+仓库根目录的 `components` 单独提供可导入的 AgentSocket 类库。组件正式发布后，核对发布目录和隔离导入测试，再执行 `py skills/agentsocket-release/scripts/sync_skills.py --source $source --components components --check`。若需同步，改用 `--update`，复查差异并再次检查。只取版本目录的 `AgentSocket.psobj` 及其版本、摘要信息。人工确认导出的文件夹仅含通用类库，不能含项目数据、密钥或运行记录。不要从项目根目录拿旧的同名文件。技能单独安装时不附带类库。
+
 ## v2 回归要点
 
 验证批次的权限与每步身份、同值异继承、过期摘要、错误序号、延迟观察器、断线、回执丢失和回退中断。比较完整部署与三方法升级中实际继承的程序全文。以已保存模型生成独立备份并重开恢复副本。技能脚本不附带模型、身份文件、计划值、运行日志或变更记录。核对已生成的命令对照表和所有随附脚本。

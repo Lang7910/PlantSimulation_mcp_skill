@@ -1,7 +1,10 @@
-"""
-Plant Simulation MCP 服务器包
-"""
+"""Plant Simulation adapters. COM stays unloaded until explicitly requested."""
 
-from .controller import get_controller, PlantSimulationController
+__all__ = ["get_controller", "PlantSimulationController"]
 
-__all__ = ['get_controller', 'PlantSimulationController']
+
+def __getattr__(name: str):
+    if name in __all__:
+        from . import controller
+        return getattr(controller, name)
+    raise AttributeError(name)

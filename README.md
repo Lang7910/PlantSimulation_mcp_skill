@@ -1,5 +1,9 @@
 # Plant Simulation MCP Skill
 
+[新项目快速接入 AgentSocket](QUICKSTART.md) · [导入 v2.0 类库](components/AgentSocket.psobj) · [命令对照](skills/agentsocket-inspect/references/capabilities.md)
+
+在已打开的模型里协作，先导入通用类库并放置实例，用 `py setup_project.py "工作模型.spp"` 初始化，再由用户启用实例 Socket，加 `--check` 校验。直接调用随附 Python 客户端无需安装 MCP。
+
 Python MCP server and installable agent skills for Siemens Plant Simulation logistics modeling workflows.
 
 This repository is intended to be reusable infrastructure. Large project assets such as `Bodyside/`, `test/`, `.spp` models, DWG files, and generated outputs stay outside Git.

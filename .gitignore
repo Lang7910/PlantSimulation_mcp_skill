@@ -4,6 +4,9 @@ test/
 test.spp
 *.spp
 .agentsocket.key
+.agentsocket-*.simtalk
+build/
+dist/
 __pycache__/
 *.py[cod]
 .pytest_cache/

@@ -1,0 +1,106 @@
+"""No Plant Simulation, pywin32 or network required."""
+import hashlib
+import json
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+
+import pytest
+
+import setup_project
+from ps_mcp.live import Target, client
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def saved_model(tmp_path):
+    model = tmp_path / "项目 A.spp"
+    model.write_bytes(b"fixture")
+    return model
+
+
+def test_setup_is_idempotent_stdlib_only_and_never_outputs_secret(tmp_path):
+    model = saved_model(tmp_path)
+    for expected in ("created", "existing"):
+        run = subprocess.run(
+            [sys.executable, "-B", "-S", str(ROOT / "setup_project.py"), str(model)],
+            cwd=tmp_path, capture_output=True, check=True,
+        )
+        data = json.loads(run.stdout)
+        assert data["ok"] and data["key"] == expected
+        assert Path(data["component"]).is_file()
+        key = tmp_path / ".agentsocket.key"
+        if expected == "created":
+            original = key.read_bytes()
+        assert len(original) == 64 and original == key.read_bytes()
+        assert original not in run.stdout + run.stderr
+    assert model.read_bytes() == b"fixture"
+    assert set(tmp_path.iterdir()) == {key, model}
+
+
+def test_check_never_creates_key_or_uses_wrong_path(tmp_path, capsys):
+    model = saved_model(tmp_path)
+    key = tmp_path / ".agentsocket.key"
+    assert setup_project.main([str(model), "--check"]) == 1
+    assert setup_project.main([str(tmp_path / "missing.spp")]) == 1
+    assert setup_project.main([str(model), "--timeout", "nan"]) == 1
+    assert setup_project.main([str(model), "--port", "-1"]) == 1
+    snapshot = tmp_path / "input.psfm"
+    snapshot.mkdir()
+    assert setup_project.main([str(snapshot)]) == 1
+    assert not key.exists()
+    key.write_text("invalid-key-data", encoding="ascii")
+    assert setup_project.main([str(model)]) == 1
+    assert "invalid-key-data" not in capsys.readouterr().out
+    assert key.read_text(encoding="ascii") == "invalid-key-data"
+
+
+class Online:
+    def __init__(self, **status):
+        self.status = status
+
+    def request(self, op):
+        assert op == "status"
+        return self.status
+
+
+def test_status_pins_file_and_bridge_not_just_root(tmp_path):
+    model = saved_model(tmp_path)
+    target = Target.for_model(model)
+    copied = tmp_path / "copied.spp"
+    copied.write_bytes(model.read_bytes())
+    digest = hashlib.sha3_256(f"{model.resolve()}\nbridge".encode()).hexdigest()
+    live = Online(ok=True, rootUuid="root", bridgeUuid="bridge", modelId=digest)
+    assert target.status(live) == live.status
+    assert Target.for_model(copied).status(live)["error"] == "model_mismatch"
+    assert target.status(Online(ok=True, rootUuid="root"))["error"] == "identity_unavailable"
+    assert Target(tmp_path, model_id="0" * 64).status(live)["error"] == "model_id_mismatch"
+    assert target.status(Online(ok=False, error="unauthorized"))["error"] == "unauthorized"
+    live.status["bridgeUuid"] = "other"
+    assert target.status(live)["error"] == "model_mismatch"
+
+
+def test_component_manifest_and_sync_allowlist(tmp_path):
+    directory = ROOT / "components"
+    binary = (directory / "AgentSocket.psobj").read_bytes()
+    meta = json.loads((directory / "AgentSocket.json").read_bytes())
+    assert client.COMPONENT_VERSION == meta["version"]
+    assert hashlib.sha256(binary).hexdigest() == meta["sha256"]
+    sync = runpy.run_path(str(ROOT / "skills/agentsocket-release/scripts/sync_skills.py"))
+    release = tmp_path / f"AgentSocket-v{meta['version']}"
+    release.mkdir()
+    for name in sync["CLIENTS"]:
+        for folder in (tmp_path, release):
+            (folder / name).write_text("# tested\n", encoding="utf-8")
+    (release / ".agentsocket.key").write_bytes(b"not-for-distribution")
+    (release / "local.spp").touch()
+    asset = release / "AgentSocket.psobj"
+    asset.write_bytes(binary)
+    files = sync["component_files"](tmp_path, directory, meta["version"])
+    assert {p.name for p in files} == {"AgentSocket.psobj", "AgentSocket.json"}
+    assert all(p.read_bytes() == value for p, value in files.items())
+    asset.write_bytes(binary + b"1" * 64)
+    with pytest.raises(ValueError, match="密钥"):
+        sync["component_files"](tmp_path, directory, meta["version"])

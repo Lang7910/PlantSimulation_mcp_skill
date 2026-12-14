@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -126,16 +127,51 @@ def sync(source: Path, skills: Path, update: bool = False) -> int:
     return int(bool(changed) and not update)
 
 
+def component_files(source: Path, folder: Path, version: str) -> dict[Path, bytes]:
+    """Only distribute the versioned, exported class folder, never a model or a local key."""
+    release = source / f"AgentSocket-v{version}"
+    asset = release / "AgentSocket.psobj"
+    if asset.is_symlink() or source.resolve() not in asset.resolve().parents:
+        raise ValueError("请使用组件项目内的正式发布目录。")
+    binary = asset.read_bytes()
+    if not binary.startswith(bytes.fromhex("d0cf11e0a1b11ae1")) or len(binary) > 8_388_608:
+        raise ValueError("请检查正式发布目录中的类库文件。")
+    if re.search(rb"(?:[0-9a-fA-F]\x00?){64}", binary):
+        raise ValueError("类库可能包含密钥，请复核发布内容。")
+    for name in CLIENTS:
+        if read(release / name) != read(source / name):
+            raise ValueError(f"发布包内的 {name} 与组件项目不符。")
+    meta = {"version": version, "sha256": hashlib.sha256(binary).hexdigest()}
+    return {
+        folder / asset.name: binary,
+        folder / "AgentSocket.json": (json.dumps(meta, indent=2) + "\n").encode("ascii"),
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True, help="AgentSocket 组件项目目录")
     parser.add_argument("--skills", type=Path, default=Path("skills"), help="技能仓库中的 skills 目录")
+    parser.add_argument("--components", type=Path, help="额外核对或同步仓库内的通用类库目录，例如 components")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="只检查差异（默认）")
     mode.add_argument("--update", action="store_true", help="同步版本、命令表、客户端及观察工具")
     args = parser.parse_args()
     try:
-        return sync(args.source, args.skills, args.update)
+        artifacts = {}
+        if args.components is not None:
+            version, _ = planned_files(args.source, args.skills)
+            artifacts = component_files(args.source, args.components, version)
+        result = sync(args.source, args.skills, args.update)
+        for path, data in artifacts.items():
+            if not path.exists() or path.read_bytes() != data:
+                print(f"{'更新' if args.update else '待同步'}  {path}")
+                if args.update:
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(data)
+                else:
+                    result = 1
+        return result
     except (OSError, ValueError, SyntaxError) as exc:
         print(f"同步中止。{exc}", file=sys.stderr)
         return 2

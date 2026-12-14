@@ -7,6 +7,10 @@ metadata:
 
 # AgentSocket 实时查询
 
+## 新项目接入
+
+使用已保存的本机工作模型。新项目从完整仓库的 `components/AgentSocket.psobj` 导入类库，在协作根 Frame 放置一个 `.AgentSocket.AgentSocket` 实例，保持只读，保存。若模型已经有实例，先核对版本。用户需要初始化时，在仓库根运行 `py setup_project.py "工作模型.spp"`，只创建缺失的同目录密钥。由用户开启实例 Socket，再运行 `py setup_project.py "工作模型.spp" --check` 校验 v2 文件身份。仅安装技能时可以用下面的客户端和 `--key-file` 指向模型目录，首次创建密钥用 `init-key`。已有密钥不可重建。详细步骤见完整仓库的 QUICKSTART.md。
+
 ## 先确认连接的模型
 
 1. 优先用工作项目里的 `agent_socket.py`，第一条在线请求是 `py agent_socket.py status`。若项目没有客户端，用本技能的 [客户端](scripts/agent_socket.py) 和 [浏览表工具](scripts/browse_members.py)。两者仅需 Python 3.10+ 标准库。下文示例均在项目目录执行。
