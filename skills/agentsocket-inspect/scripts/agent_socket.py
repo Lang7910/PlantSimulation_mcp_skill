@@ -13,7 +13,7 @@ import sys
 from typing import Any
 
 DEFAULT_KEY = Path(__file__).resolve().with_name(".agentsocket.key")
-COMPONENT_VERSION = "1.7"
+COMPONENT_VERSION = "2.0"
 MAX_FRAME = 16384
 MAX_REPLY = 4 * 65536 + 1
 CATALOG = {
@@ -75,10 +75,13 @@ class AgentSocket:
     def __exit__(self, *args: Any) -> None:
         self.close()
 
-    def request(self, op: str, **params: Any) -> dict[str, Any]:
+    def request(self, op: str, *, request_id: str | None = None, **params: Any) -> dict[str, Any]:
         if self.sock is None or self.reader is None:
             raise RuntimeError("请在 with AgentSocket() as client 代码块内请求")
-        request_id = secrets.token_hex(8)
+        if request_id is None:
+            request_id = secrets.token_hex(8)
+        if not isinstance(request_id, str) or not re.fullmatch(r"[0-9a-f]{16}", request_id):
+            raise ValueError("请求编号需要 16 位小写十六进制字符")
         frame = encode_request(
             {**params, "op": op, "id": request_id}, self.key_path.read_bytes().strip()
         )
@@ -252,6 +255,20 @@ def method_commands(cmds) -> None:
                 sub.add_argument("--inherit", action="store_true", default=argparse.SUPPRESS)
 
 
+def batch_commands(cmds) -> None:
+    history = cmds.add_parser("changes", help="查看本实例最近 50 次受理的写请求摘要")
+    history.add_argument("--after", type=int, default=0)
+    for op, help_text in (("batchcheck", "预检可逆属性及单元格修改，返回原值和摘要"),
+                          ("batch", "依据预检摘要执行批次。建议用 agent_batch.py 持久记录前后值"),
+                          ("rollback", "按逆向计划和摘要受控回退。建议用 agent_batch.py 生成逆向计划")):
+        sub = cmds.add_parser(op, help=help_text, argument_default=argparse.SUPPRESS)
+        sub.add_argument("--file", type=Path, required=True, help="包含 1 至 16 步的 JSON 数组")
+        sub.add_argument("--match", required=op != "batchcheck", help="对应 batchcheck 返回的 digest")
+        sub.add_argument("--root-uuid", dest="rootUuid", required=op != "batchcheck")
+        sub.add_argument("--frame", help="受管 Frame 类路径")
+        sub.add_argument("--frame-uuid", dest="frameUuid")
+
+
 def simulation_commands(cmds) -> None:
     actions = {
         "simstate": "查询控制器、时钟、结束时间和配置",
@@ -284,6 +301,8 @@ def arguments() -> argparse.Namespace:
     p.add_argument("--port", type=int, default=30012)
     p.add_argument("--key-file", type=Path, default=DEFAULT_KEY)
     p.add_argument("--timeout", type=float, default=5.0)
+    p.add_argument("--model-id", dest="modelId", default=argparse.SUPPRESS,
+                   help="v2.0 可在子命令前指定 status 返回的 modelId")
     cmds = p.add_subparsers(dest="op", required=True)
     cmds.add_parser("init-key", help="仅在密钥不存在时创建")
     cmds.add_parser("status", help="模型根、模式、仿真时钟及运行状态")
@@ -293,6 +312,7 @@ def arguments() -> argparse.Namespace:
     method_commands(cmds)
     table_commands(cmds)
     simulation_commands(cmds)
+    batch_commands(cmds)
     ls = cmds.add_parser("list", help="列举子对象，每页最多 50 个")
     ls.add_argument("path", nargs="?", default=".")
     ls.add_argument("--offset", type=int, default=0)
@@ -355,6 +375,13 @@ def arguments() -> argparse.Namespace:
     link.add_argument("to")
     link.add_argument("--uuid", default=argparse.SUPPRESS)
     link.add_argument("--to-uuid", dest="toUuid", default=argparse.SUPPRESS)
+    port_link = cmds.add_parser("portconnect", help="在模型内连接同级对象和 Frame 的显式入口或出口")
+    port_link.add_argument("path")
+    port_link.add_argument("to")
+    port_link.add_argument("--uuid", required=True, help="起点 UUID")
+    port_link.add_argument("--to-uuid", dest="toUuid", required=True, help="终点 UUID")
+    port_link.add_argument("--unit-uuid", dest="unitUuid", required=True, help="接口所属 Frame 实例 UUID")
+    port_link.add_argument("--root-uuid", dest="rootUuid", required=True)
     delete = cmds.add_parser("delete", help="按当前对象路径和 UUID 删除")
     delete.add_argument("path")
     delete.add_argument("--uuid", required=True)
@@ -429,8 +456,8 @@ def main() -> int:
                 raise ValueError("请指定尚不存在的 .simtalk 文件")
             if source_file is not None and source_file.name.lower() == ".agentsocket.key":
                 raise ValueError("不能把密钥文件当作方法源码")
-            if source_file is not None and op in ("tableformat", "tablewrite", "tableappend"):
-                key = "columns" if op == "tableformat" else "rows"
+            if source_file is not None and op in ("tableformat", "tablewrite", "tableappend", "batchcheck", "batch", "rollback"):
+                key = {"tableformat": "columns", "tablewrite": "rows", "tableappend": "rows"}.get(op, "steps")
                 opts[key] = json.loads(source_file.read_text(encoding="utf-8-sig"))
                 if not isinstance(opts[key], list):
                     raise ValueError("文件内容须为 JSON 数组")

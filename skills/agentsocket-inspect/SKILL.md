@@ -1,8 +1,8 @@
 ---
 name: agentsocket-inspect
-description: 通过 Siemens Plant Simulation 的 AgentSocket 本机接口连接用户已打开的模型，查看实时状态、在制品、对象属性、方法签名、控制绑定和继承来源，或导出成员浏览表。适用于在线查询和接口能力识别。仅分析已保存的 PSFM 时用 flowsimulation-core。
+description: 通过 Siemens Plant Simulation 的 AgentSocket 本机接口连接用户已打开的模型，查看实时状态、在制品、写入记录、仿真结果、对象属性、方法签名、控制绑定和继承来源，或导出成员浏览表。适用于在线查询和接口能力识别。仅分析已保存的 PSFM 时用 flowsimulation-core。
 metadata:
-  agentsocket-version: "1.7"
+  agentsocket-version: "2.0"
 ---
 
 # AgentSocket 实时查询
@@ -46,3 +46,9 @@ metadata:
 ## 仿真时钟和同一时刻的结果
 
 扩展存在时用 `py agent_socket.py simstate` 核对 controllerUuid、运行与重置标志、simTime、end、variant 和实时倍率。用 `py agent_socket.py results 工位 出口` 取得同一回调里的 1 至 32 个对象状态。可加 `--target-uuids $id1 $id2` 固定身份。按对象实际提供的字段读 NumMU、StatNumIn、StatNumOut 和 StatWorkingPortion，字段缺失不能按 0 计算。使用[实验工具](scripts/run_experiment.py)预览，明确授权后按 `agentsocket-modeling` 执行。
+
+## v2 身份和写入记录
+
+除根和实例路径外，核对 `bridgeUuid` 和 `modelId`。后者从模型文件位置及桥接实例计算，另存到不同路径后会变。v2.0 需要固定工作文件时，在子命令前传 `--model-id $modelId`。先检查在线版本，旧版可能忽略未知参数。观察工具会比对可用的文件和控制器身份。检查 `changesAvailable` 再读 `py agent_socket.py changes --after 0`，按 `changeSeq`、请求编号与操作名查最近 50 次受理的写请求。首次从 0 开始，后续传上一次 `latest`。遇到 `truncated` 或 `cursorAhead` 时不能推断完整历史。不会记录用户的界面编辑。更早版本或仅更新分发方法时，以实际回读为准。
+
+[批次工具](scripts/agent_batch.py)随附本地记录核对流程，[备份工具](scripts/spp_backup.py)只处理磁盘 SPP。操作步骤见 `agentsocket-modeling`，异常恢复见 `agentsocket-diagnostics`。

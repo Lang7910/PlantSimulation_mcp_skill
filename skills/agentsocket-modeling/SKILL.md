@@ -1,8 +1,8 @@
 ---
 name: agentsocket-modeling
-description: 在用户授权下用 Plant Simulation AgentSocket 修改实时模型中的实例、物料流连接、标量属性、DataTable、普通 Method 源码、控制绑定和自定义成员，以及在明确授权下控制仿真、复现实验。用于实际建模和改后验证。修改类模板或从类库实例化时用 agentsocket-library。
+description: 在用户授权下用 Plant Simulation AgentSocket 修改实时模型中的实例、物料流连接、标量属性、DataTable、普通 Method 源码、控制绑定和自定义成员，以及在明确授权下控制仿真、复现实验、批量修改、备份和回退。用于实际建模和改后验证。修改类模板或从类库实例化时用 agentsocket-library。
 metadata:
-  agentsocket-version: "1.7"
+  agentsocket-version: "2.0"
 ---
 
 # AgentSocket 模型修改
@@ -63,4 +63,14 @@ metadata:
 - `py agent_socket.py simstart --root-uuid $root --uuid $ec --if-state $configured` 启动或继续，需有未来的有限结束时间。不要隐式重置。
 - `py agent_socket.py simstop --root-uuid $root --uuid $ec` 发出暂停，不执行结束控制。停止后核实时钟和是否仍在运行。
 - `py agent_socket.py simreset --root-uuid $root --uuid $ec --confirm-reset --if-state $stopped` 仅在已停止时执行，重读初始化状态、时钟和随机数变体。
-- 用 `agentsocket-inspect` 附带的 `py run_experiment.py 工位 出口 --end 60 --variant 1` 预览，获授权后追加 `--root-uuid $root --uuid $ec --apply --out 结果.json`。可明确选择 `--reset`、`--fast`、`--timeout 30`、`--stop-on-timeout`。配置变化会保留，记录实验条件、目标 UUID、在制品与产出，不保存模型。
+- 用 `agentsocket-inspect` 附带的 `py run_experiment.py 工位 出口 --end 60 --variant 1` 预览，获授权后追加 `--root-uuid $root --uuid $ec --apply --out 结果.json`。v2.0 可增加 `--model-id $modelId` 约束工作文件。可明确选择 `--reset`、`--fast`、`--timeout 30`、`--stop-on-timeout`。配置变化会保留，记录实验条件、目标 UUID、在制品与产出，不保存模型。
+
+## 可逆批次
+
+检查 `batchcheck`、`changes`、`batch`、`rollback` 和 `changesAvailable`。客户端与下列脚本在 `agentsocket-inspect/scripts` 内。连接模型时在子命令前加 `--key-file` 指向模型目录的本机密钥文件。先查各字段、对象 UUID、来源和类的影响范围。使用可信本机 JSON 文件，例如 `[{"op":"set","path":"工位","attr":"ProcTime","expect":6,"value":5}]`。时间为秒。
+
+1. `py agent_batch.py preview --file plan.json` 在只读模式预览。核对每项的 UUID、类型、before、value、wasInherited、inherit。支持可逆标量 set 和已有非空标量 setcell。拒绝重复目标、非常量工时、只读或继承内容的表和公式。一次只选一个模型作用域或登记的 Frame 类，后者用 `--frame`、`--frame-uuid`。
+2. 在明确授权范围内执行 `py agent_batch.py apply --file plan.json --root-uuid $root --match $preview --journal change.jsonl`。用上一步 match 并保留相同作用域。计划上限 256 步，按字节数及每组最多 16 步拆分，写前留存原值，每组回读。中断可能部分生效，不自动重试。
+3. `py agent_batch.py review --journal change.jsonl` 对照实物。回退先用 `py agent_batch.py rollback --journal change.jsonl` 预览，仅在授权范围内追加 `--apply --match $reverse --out undo.jsonl`。重复核对原值和继承，冲突时停止。修改后保留原密钥和记录，记录含明文业务数据，不随模型分发。
+4. 底层命令为 `py agent_socket.py batchcheck --file steps.json`、`py agent_socket.py batch --file pinned.json --root-uuid $root --match $digest`、`py agent_socket.py rollback --file inverse.json --root-uuid $root --match $reverseDigest`。底层摘要来自对应 batchcheck，与本机计划 match 分开。写入要逐步固定 UUID，逆向还需 expect、expectInherited、expectType 及单元格的 expectShape。优先用批次工具生成逆向步骤并留痕。新建、删除、连线、控制、方法和结构变更另行处理。
+5. 对已保存的模型可用 `py spp_backup.py backup work.spp --out snapshot.spp`，`py spp_backup.py verify snapshot.spp`，`py spp_backup.py restore snapshot.spp --out recovered.spp`。保留同名校验清单，恢复到独立新文件。未保存的内存状态不在副本内。

@@ -2,7 +2,7 @@
 name: agentsocket-diagnostics
 description: 诊断 Siemens Plant Simulation AgentSocket 连不上、权限拒绝、UUID 冲突、命令缺失、SimTalk 报错、弹窗阻塞和写入超时。用于确定一次操作是否生效、哪些错误能在线感知以及如何安全恢复。
 metadata:
-  agentsocket-version: "1.7"
+  agentsocket-version: "2.0"
 ---
 
 # AgentSocket 故障诊断
@@ -57,4 +57,10 @@ metadata:
 
 ## 实验中断
 
-实验工具的 end_reached 只说明时钟到达目标。stopped_early 提示提前停止，timeout 代表观察到期，timeout_stop_requested 和 timeout_stopped 分别表示发出暂停及确认停止。遇到 state_changed 或 command_unconfirmed，核对根、控制器、时钟、变体及目标 UUID 后再决策。simulationError=null 表示无法确定全局错误。只观察错误记录可能遗漏其他事件链，按上面的日志和窗口线索交叉核对。
+实验工具的 end_reached 只说明时钟到达目标。stopped_early 提示提前停止，events_exhausted 表示控制器已初始化但没有下一事件且尚未到目标时间。结合 noNextEvent、nextEventTime、在制品和端点统计区分生产完成与物料阻塞。timeout 代表观察到期，timeout_stop_requested 和 timeout_stopped 分别表示发出暂停及确认停止。遇到 state_changed 或 command_unconfirmed，核对根、控制器、时钟、变体及目标 UUID 后再决策。simulationError=null 表示无法确定全局错误。只观察错误记录可能遗漏其他事件链，按上面的日志和窗口线索交叉核对。
+
+## 批次异常与备份恢复
+
+- 区分错误序号 errorSeq 和受理序号 changeSeq。错误摘要中 index 为失败步骤，attempted 为已尝试到的步骤，completed 为此前回读通过的步数。仅受理的回执不能证明观察器或控制代码没有再次改值。
+- 用 `agentsocket-inspect` 随附的 `py agent_batch.py review --journal change.jsonl` 核对。before 为已处于原值，after 为已确认写入且仍符合目标，not_submitted 和 not_attempted 不应回退。conflict 或 unconfirmed 会阻止自动生成可执行回退计划。回执缺失时按原编号、操作、作用域和条数交叉核对模型受理记录，证据不足时不要重放。
+- 保留原始 JSONL，记录逐行校验，不能用其他密钥或另存路径直接恢复。回退中断后重查原记录，重新预览尚待恢复的项目。对象外部的连带影响、仿真运行状态和独立业务控制不在逆向写入范围内。需要磁盘恢复时验证清单并恢复到新文件，不覆盖当前文件。

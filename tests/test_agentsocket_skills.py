@@ -123,7 +123,8 @@ def test_patch_release_sync_is_scoped_and_idempotent(tmp_path):
     assert RELEASE["VERSION_LINE"].search(updated)[1] == "9.9.1"
     assert updated.split("---", 2)[2] == original.split("---", 2)[2]
     assert {p.name for p in skills.rglob("*") if p.is_file()} == {
-        "SKILL.md", "agent_socket.py", "browse_members.py", "watch_agent.py", "table_io.py", "run_experiment.py", "capabilities.md"
+        "SKILL.md", "agent_socket.py", "browse_members.py", "watch_agent.py", "table_io.py",
+        "run_experiment.py", "agent_batch.py", "spp_backup.py", "capabilities.md"
     }
     (source / "agent_socket.py").write_text("# " + "a" * 64, encoding="utf-8")
     prior_client = (target / "scripts/agent_socket.py").read_bytes()
@@ -133,3 +134,32 @@ def test_patch_release_sync_is_scoped_and_idempotent(tmp_path):
     (source / "README.md").write_text("## v9.9.2 维护版\n", encoding="utf-8")
     with pytest.raises(ValueError, match="ASDispatch"):
         sync(source, skills, update=True)
+
+
+def test_transaction_and_run_helpers_stop_on_legacy_bridge(monkeypatch):
+    monkeypatch.syspath_prepend(str(INSPECT / "scripts"))
+    batch = runpy.run_path(str(INSPECT / "scripts/agent_batch.py"))
+    runner = runpy.run_path(str(INSPECT / "scripts/run_experiment.py"))
+
+    class Legacy:
+        def request(self, op, **params):
+            assert op == "status" and not params
+            return {"ok": True, "extensions": ["getmany", "status"]}
+
+    with pytest.raises(ValueError):
+        batch["prepare"](Legacy(), [dict(op="set", path="X", attr="Label", value="demo")])
+    with pytest.raises(ValueError):
+        runner["experiment"](Legacy(), ["X"], end=20, apply=True)
+
+
+def test_backup_helper_does_not_overwrite_or_restore_tampered_copies(tmp_path):
+    backup = runpy.run_path(str(INSPECT / "scripts/spp_backup.py"))
+    sample, snapshot, copy = [tmp_path / name for name in ("sample.spp", "snapshot.spp", "copy.spp")]
+    sample.write_bytes(backup["OLE_HEADER"] + bytes(1024))
+    backup["make_copy"](sample, snapshot)
+    with pytest.raises(FileExistsError):
+        backup["make_copy"](snapshot, sample, restore=True)
+    snapshot.write_bytes(snapshot.read_bytes() + b"changed")
+    with pytest.raises(ValueError):
+        backup["make_copy"](snapshot, copy, restore=True)
+    assert not copy.exists()

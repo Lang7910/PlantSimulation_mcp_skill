@@ -108,16 +108,19 @@ def console_evidence(path):
     return result
 
 
+IDENTITY = ("root", "rootUuid", "bridge", "bridgeUuid", "controllerUuid", "modelId")
+
+
 def sample(client, status, cursor=None):
     """Use status alone for older components. Never infer global simulation success."""
     extensions = status.get("extensions", [])
     health = client.request("health") if "health" in extensions else status
     if not health["ok"]:
         return health
-    identity = ("root", "rootUuid", "bridge")
-    if any(status.get(k) != health.get(k) for k in identity):
+    if any(status.get(k) != health.get(k) for k in IDENTITY):
         return dict(ok=False, error="identity_changed")
-    fields = (*identity, "mode", "canEdit", "running", "simTime", "controllerState", "consoleLogActive",
+    fields = (*IDENTITY, "mode", "canEdit", "canStop", "running", "simTime", "controllerState", "consoleLogActive",
+              "changesAvailable", "noNextEvent", "nextEventTime",
               "latest", "retained", "historyAvailable", "lastError", "version")
     result = {k: health[k] for k in fields if k in health}
     result.update(ok=True, source="health" if "health" in extensions else "status", simulationError=None)
@@ -126,7 +129,7 @@ def sample(client, status, cursor=None):
         page = client.request("errors", after=cursor)
         if not page["ok"]:
             return page
-        if any(health.get(k) != page.get(k) for k in identity):
+        if any(health.get(k) != page.get(k) for k in IDENTITY):
             return dict(ok=False, error="identity_changed")
         result.update(latest=page["latest"], newErrors=page["items"],
                       truncated=page["truncated"], cursorAhead=page["cursorAhead"])
@@ -150,7 +153,7 @@ def watch(options):
                         if not current["ok"]:
                             yield current
                             return
-                        if any(current.get(k) != status.get(k) for k in ("root", "rootUuid", "bridge")):
+                        if any(current.get(k) != status.get(k) for k in IDENTITY):
                             yield dict(ok=False, error="identity_changed")
                             return
                         status = current

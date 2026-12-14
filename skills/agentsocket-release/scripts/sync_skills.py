@@ -10,7 +10,8 @@ import sys
 
 
 SKILLS = ("inspect", "modeling", "library", "diagnostics", "release")
-CLIENTS = ("agent_socket.py", "browse_members.py", "watch_agent.py", "table_io.py", "run_experiment.py")
+CLIENTS = ("agent_socket.py", "browse_members.py", "watch_agent.py", "table_io.py", "run_experiment.py",
+           "agent_batch.py", "spp_backup.py")
 # First release, read operations, write operations. Review new operations before packaging.
 GROUPS = (
     ("基础", "status list inspect get cell", "create set setcell connect delete"),
@@ -23,6 +24,7 @@ GROUPS = (
     ("1.5", "methodinfo methodcheck controlinfo", "methodcreate methodset bind unbind"),
     ("1.6", "tableinfo tableread", "tableformat tablewrite tableappend tableclear tableinsert tabledelete"),
     ("1.7", "simstate results", "simconfig simstart simstop simreset"),
+    ("2.0", "batchcheck changes", "batch rollback portconnect"),
 )
 VERSION = r"\d+\.\d+(?:\.\d+)?"
 VERSION_LINE = re.compile(rf'^  agentsocket-version: "({VERSION})"$', re.M)
@@ -68,7 +70,7 @@ def capabilities(version: str) -> str:
         f"# AgentSocket v{version} 命令对照",
         "",
         "按首次提供版本分组。对每个扩展单独核对在线 `status.extensions`，不按文件名推断。",
-        "写入另需用户授权、菜单允许修改、`canEdit=true` 且仿真停止。",
+        "写入需要用户授权且菜单允许修改。普通写入要求 `canEdit=true` 且仿真停止。运行时只允许 `canStop=true` 的已授权暂停请求。",
         "",
         "| 首次提供 | 查询 | 写入 |",
         "| --- | --- | --- |",

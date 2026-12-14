@@ -21,7 +21,7 @@ def checked(client, op, **params):
     return result
 
 
-def experiment(client, paths, *, end, variant=1, root_uuid=None, controller_uuid=None,
+def experiment(client, paths, *, end, variant=1, root_uuid=None, controller_uuid=None, model_id=None,
                apply=False, reset=False, fast=False, timeout=60, poll=.2,
                stop_on_timeout=False, report=None):
     """Preview by default. Explicit apply and both controller identifiers are required to run."""
@@ -39,6 +39,10 @@ def experiment(client, paths, *, end, variant=1, root_uuid=None, controller_uuid
     if not RUN_OPS <= set(status.get("extensions", [])) or not status.get("controllerUuid"):
         raise ValueError("当前组件或控制器不支持仿真命令")
     refs = dict(rootUuid=status["rootUuid"], uuid=status["controllerUuid"])
+    if model_id is not None and model_id != status.get("modelId"):
+        raise ValueError("工作文件或桥接实例与预览不一致")
+    if status.get("modelId"):
+        refs["modelId"] = status["modelId"]
     if (root_uuid is not None and root_uuid != refs["rootUuid"]
             or controller_uuid is not None and controller_uuid != refs["uuid"]):
         raise ValueError("模型根或控制器 UUID 不符")
@@ -113,6 +117,8 @@ def experiment(client, paths, *, end, variant=1, root_uuid=None, controller_uuid
         saw_active |= current["running"] or current["initialized"] or peak > 0
         if not current["running"] and saw_active:
             outcome = "end_reached" if abs(peak - config["end"]) < .00005 else "stopped_early"
+            if outcome == "stopped_early" and current.get("noNextEvent"):
+                outcome = "events_exhausted"
             break
         if time.monotonic() >= deadline:
             outcome = "timeout"
@@ -142,6 +148,7 @@ def main():
     p.add_argument("--key-file", type=Path, default=DEFAULT_KEY)
     p.add_argument("paths", nargs="+", help="同一时刻查询的对象路径")
     p.add_argument("--root-uuid", dest="root_uuid")
+    p.add_argument("--model-id", help="v2.0 可指定预览返回的 modelId，防止另存副本混用")
     p.add_argument("--uuid", dest="controller_uuid", help="控制器 UUID")
     p.add_argument("--end", type=float, required=True)
     p.add_argument("--variant", type=int, default=1)

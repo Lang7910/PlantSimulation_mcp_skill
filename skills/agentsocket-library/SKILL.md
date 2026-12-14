@@ -2,7 +2,7 @@
 name: agentsocket-library
 description: 使用 Plant Simulation AgentSocket 浏览 Class Library、创建受管文件夹和派生类、在 Frame 类内建模与连线、把自定义类实例化到模型并验证继承。用于组件复用、类与实例影响范围判断。
 metadata:
-  agentsocket-version: "1.7"
+  agentsocket-version: "2.0"
 ---
 
 # AgentSocket 类库与实例
@@ -45,3 +45,9 @@ metadata:
 接口未开放删除类、删除类内对象、覆盖已有类、嵌套实例化自定义 Frame 或直接通过网络传入源码。多步操作不会自动撤销。遇到超时、冲突或部分成功，先按旧 UUID 和父列表查清已完成项。保留错误序号和方法位置，核对原请求是否触发已有构造控制后才决定下一步。报告内存变更与未验证的影响，由用户决定是否保存。
 
 v1.5 起可在已登记的 Frame 类内部操作普通 Method 和入口、出口控制。按 `agentsocket-modeling` 的方法管理流程传 `--frame $frame --frame-uuid $frameId`，使用类内相对路径和类内对象 UUID。绑定后在类和至少一个实例分别查询 controlinfo 与 methodinfo。实例控制槽应指向该实例内的同层方法，不能只检查类上的路径。
+
+## 实例外部连接和受管类批次
+
+v2.0 起，确认 `portconnect` 已开放，用 `py agent_socket.py portconnect 来料 单元.入口 --uuid $feed --to-uuid $port --unit-uuid $unit --root-uuid $root` 连接普通对象和同层 Frame 实例内已接线的空闲接口。出口从接口指向同级下游对象。先查两端、所属实例和内部连接的方向与 UUID，写后核对 portUuid、unitUuid、outbound、Connector 和端口前后继。外层 Connector 可能只显示 Frame。
+
+在同一个受管类内按 `agentsocket-modeling` 的预览和应用步骤加 `--frame $frame --frame-uuid $frameId`，目标使用类内路径。回退记录固定了类和桥接身份。先检查子实例的继承和本地覆盖，应用和回退后都要回读代表性实例。
