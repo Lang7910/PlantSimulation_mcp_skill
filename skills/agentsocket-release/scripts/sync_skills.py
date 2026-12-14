@@ -127,9 +127,10 @@ def sync(source: Path, skills: Path, update: bool = False) -> int:
     return int(bool(changed) and not update)
 
 
-def component_files(source: Path, folder: Path, version: str) -> dict[Path, bytes]:
+def component_files(source: Path, folder: Path, version: str, *, plant16: bool = False) -> dict[Path, bytes]:
     """Only distribute the versioned, exported class folder, never a model or a local key."""
-    release = source / f"AgentSocket-v{version}"
+    label = "AgentSocket-PS16.0" if plant16 else "AgentSocket"
+    release = source / f"{label}-v{version}"
     asset = release / "AgentSocket.psobj"
     if asset.is_symlink() or source.resolve() not in asset.resolve().parents:
         raise ValueError("Use a release directory within the component project.")
@@ -142,6 +143,16 @@ def component_files(source: Path, folder: Path, version: str) -> dict[Path, byte
         if read(release / name) != read(source / name):
             raise ValueError(f"The release copy of {name} differs from the component source.")
     meta = {"version": version, "sha256": hashlib.sha256(binary).hexdigest()}
+    if plant16:
+        manifest = json.loads(read(release / "manifest.json"))
+        if (manifest.get("platform") != "16.0.14" or manifest.get("component") != version
+                or manifest.get("identityMode") != "bridgeRegistry"
+                or manifest.get("sha256", {}).get(asset.name) != meta["sha256"]):
+            raise ValueError("Check the 16.0.14 platform, version, identity mode and release digest.")
+        if binary == (source / f"AgentSocket-v{version}" / asset.name).read_bytes():
+            raise ValueError("The 2404 and 16.0 class exports must differ.")
+        folder = folder / "ps16"
+        meta.update(platform=manifest["platform"], identityMode=manifest["identityMode"])
     return {
         folder / asset.name: binary,
         folder / "AgentSocket.json": (json.dumps(meta, indent=2) + "\n").encode("ascii"),
@@ -153,15 +164,20 @@ def main() -> int:
     parser.add_argument("--source", type=Path, required=True, help="AgentSocket component source directory")
     parser.add_argument("--skills", type=Path, default=Path("skills"), help="Skills directory in the repository")
     parser.add_argument("--components", type=Path, help="Also check or update the repository class folder, e.g. components")
+    parser.add_argument("--plant16", action="store_true", help="Also verify the native 16.0.14 class folder")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="Report differences only (default)")
     mode.add_argument("--update", action="store_true", help="Sync versions, command matrix, clients and observer")
     args = parser.parse_args()
     try:
+        if args.plant16 and args.components is None:
+            parser.error("--plant16 requires --components")
         artifacts = {}
         if args.components is not None:
             version, _ = planned_files(args.source, args.skills)
             artifacts = component_files(args.source, args.components, version)
+            if args.plant16:
+                artifacts.update(component_files(args.source, args.components, version, plant16=True))
         result = sync(args.source, args.skills, args.update)
         for path, data in artifacts.items():
             if not path.exists() or path.read_bytes() != data:

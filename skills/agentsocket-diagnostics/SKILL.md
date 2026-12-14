@@ -11,6 +11,12 @@ Record the operation, time, path, original UUID, intended value, error code and 
 
 Check `ps_status` or `py agent_socket.py status` first. With the shared `agentsocket-inspect` client, supply `--key-file` and the local key path before the subcommand. Verify `ok`, `root`, `rootUuid`, `bridge`, `mode`, `canEdit`, `running`, `simTime` and `extensions`. On v2 check `bridgeUuid` and `modelId`.
 
+## Diagnose Plant Simulation 16.0
+
+- A model version 2404 warning while loading a class in 16.0 means the wrong binary was selected. Use the native 16.0 class folder under `components/ps16` and check the patch level in an empty model first. Keep 2404 upgrade Methods out of this class.
+- `outside_2d_frame` rejects creation before derivation. Check the Frame's `AxesOrigin` and `ScalingFactor`. With a top-left 2D origin, moving down uses negative Y. List the parent and confirm the intended location before changing the request.
+- Protected Method source access can return `model_error` on 16.0. Preserve source protection. If IDs changed, check the bridge instance and saved registry. Never clear `ASIds` to bypass a conflict.
+
 ## Diagnose MCP
 
 Run `ps-mcp doctor --model "Work.spp"` in the configured environment. It checks local settings. Add `--probe` for a live request. Use `ps_query` with `health`, `errors` or `changes` according to the advertised extensions and history flags. Never substitute a COM session for a failed connection.

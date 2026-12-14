@@ -1,4 +1,4 @@
-"""Opt-in integration checks for the temporary model prepared by run_2404.ps1."""
+"""Opt-in integration checks for the isolated 2404 and 16.0 model fixtures."""
 
 import asyncio
 import json
@@ -45,6 +45,10 @@ async def main(model: Path, port: str, phase: str) -> None:
         assert status["root"] == ".Models.Model"
         model_id = status["modelId"]
         root = status["rootUuid"]
+        # The private 16.0 fixture uses a top-left 2D origin.
+        y = -2 if status.get("platform") == "16.0" else 2
+        if y < 0:
+            assert status["identityMode"] == "bridgeRegistry"
 
         async def query(op, p=None, expect=None, **kw):
             return await invoke("ps_query", expect, operation=op, params=p or {}, model_id=model_id, **kw)
@@ -73,7 +77,7 @@ async def main(model: Path, port: str, phase: str) -> None:
                 "ps_edit", expect, operation=op, params=p, root_uuid=root, model_id=model_id, **kw
             )
 
-        new = {"uuid": root, "kind": "Station", "name": "MCP工位", "xyz": [2, 2, 0]}
+        new = {"uuid": root, "kind": "Station", "name": "MCP工位", "xyz": [2, y, 0]}
         if phase == "readonly":
             assert not status["canEdit"]
             await edit("create", new, "read_only")
@@ -96,7 +100,7 @@ async def main(model: Path, port: str, phase: str) -> None:
         preview = await query("batchcheck", {"steps": [step]})
         await edit("rollback", {"steps": [step], "match": preview["digest"]})
         assert (await query("get", val))["value"] == 2
-        m = (await edit("methodcreate", {"name": "Probe", "xyz": [4, 2, 0], "uuid": root}))["object"]
+        m = (await edit("methodcreate", {"name": "Probe", "xyz": [4, y, 0], "uuid": root}))["object"]
         method = {"path": "Probe", "uuid": m["uuid"]}
         rev = (await query("methodinfo", method))["revision"]
         program = "-> integer\nreturn 37"
@@ -116,7 +120,7 @@ async def main(model: Path, port: str, phase: str) -> None:
         await query("errors")
 
         async def create(kind, name, x):
-            item = (await edit("create", {"uuid": root, "kind": kind, "name": name, "xyz": [x, 4, 0]}))[
+            item = (await edit("create", {"uuid": root, "kind": kind, "name": name, "xyz": [x, 2 * y, 0]}))[
                 "object"
             ]
             return {"path": name, "uuid": item["uuid"]}
@@ -170,7 +174,7 @@ async def main(model: Path, port: str, phase: str) -> None:
         parent = dict(scope, uuid=scope["frameUuid"])
 
         async def fc(kind, name, x):
-            item = (await edit("framecreate", dict(parent, name=name, kind=kind, xyz=[x, 2, 0])))["object"]
+            item = (await edit("framecreate", dict(parent, name=name, kind=kind, xyz=[x, y, 0])))["object"]
             return {"path": name, "uuid": item["uuid"]}
 
         inlet = await fc("Interface", "InputPort", 1)
@@ -178,7 +182,7 @@ async def main(model: Path, port: str, phase: str) -> None:
         task = (
             await edit(
                 "frameinstantiate",
-                dict(parent, classPath=cls["path"], classUuid=cls["uuid"], name="Check", xyz=[4, 2, 0]),
+                dict(parent, classPath=cls["path"], classUuid=cls["uuid"], name="Check", xyz=[4, y, 0]),
             )
         )["object"]
         task = {"path": "Check", "uuid": task["uuid"]}
@@ -206,7 +210,7 @@ async def main(model: Path, port: str, phase: str) -> None:
                     "classPath": gate["path"],
                     "classUuid": gate["uuid"],
                     "name": "Gate1",
-                    "xyz": [12, 2, 0],
+                    "xyz": [12, y, 0],
                 },
             )
         )["object"]

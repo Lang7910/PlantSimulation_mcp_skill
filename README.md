@@ -2,7 +2,7 @@
 
 在 Plant Simulation **已经打开的模型**内查询、建模和验证。默认走本机 AgentSocket。可直接使用 Python 客户端，也可让支持 MCP 的 Agent 通过同一实例工作。
 
-[新项目接入指南](QUICKSTART.md) · [下载类库](components/AgentSocket.psobj) · [命令与版本](skills/agentsocket-inspect/references/capabilities.md) · [项目模板](templates/project/README.md)
+[新项目接入指南](QUICKSTART.md) · [2404 类库](components/AgentSocket.psobj) · [16.0 类库](components/ps16/AgentSocket.psobj) · [命令与版本](skills/agentsocket-inspect/references/capabilities.md) · [项目模板](templates/project/README.md)
 
 只处理**已保存的模型副本**时，可直接用 [plantsim-com](skills/plantsim-com/SKILL.md) 指导 Agent 编写 Python，跳过下方的在线接入步骤。
 
@@ -10,8 +10,8 @@
 
 | 需要什么 | 做一次还是每次做 |
 | --- | --- |
-| Plant Simulation 2404 和 Python 3.10+ | 准备环境时安装。直接连接仅使用 Python 标准库 |
-| [AgentSocket.psobj](components/AgentSocket.psobj) | 每个新模型导入一次，把 `.AgentSocket.AgentSocket` 的一个实例放入目标 Frame 并保存 |
+| Plant Simulation 2404 或 16.0.14，配合 Python 3.10+ | 准备环境时安装。直接连接仅使用 Python 标准库 |
+| 按软件版本选择 [2404](components/AgentSocket.psobj) 或 [16.0](components/ps16/AgentSocket.psobj) | 每个新模型导入一次，把 `.AgentSocket.AgentSocket` 的一个实例放入目标 Frame 并保存 |
 | `.agentsocket.key` | 每个模型目录初始化一次，已有文件保留。只保存在本机 |
 | 实例里的 Socket 和菜单 | 使用时由用户启用 Socket。查询可保持只读，明确授权后才允许修改 |
 | [技能](skills/) | 可选。每个 Agent 环境配置一次，项目可共享 |
@@ -136,6 +136,15 @@ py skills/agentsocket-release/scripts/sync_skills.py --source "$source" --compon
 ```
 
 `$source` 为独立的 AgentSocket 组件源码根目录。前面三项可在没有 Plant Simulation 的环境执行。测试使用临时模型路径和本机协议测试服务。
+
+### 可选的 Plant Simulation 16.0 集成测试
+
+16.0.14 使用独立的原生类库，和 2404 共用 v2.0 客户端。维护两个平台时，使用下列命令检查两个类库的摘要，并在已安装 16.0.14、pywin32 和本项目 MCP 依赖的环境中运行隔离测试。将 `$source` 指向可信的组件源码目录。测试只使用新进程中的临时模型。
+
+```powershell
+py skills/agentsocket-release/scripts/sync_skills.py --source "$source" --components components --plant16 --check
+& "$source\tests\run.ps1" -Plant16 -Python (Get-Command python).Source -SkillRepository (Get-Location).Path
+```
 
 ### 可选的 Plant Simulation 2404 集成测试
 

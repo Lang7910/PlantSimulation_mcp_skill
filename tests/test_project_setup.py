@@ -176,3 +176,40 @@ def test_component_manifest_and_sync_allowlist(tmp_path):
     asset.write_bytes(binary + b"1" * 64)
     with pytest.raises(ValueError, match="may contain a key"):
         sync["component_files"](tmp_path, directory, meta["version"])
+
+
+def test_native_ps16_component_is_separate_and_verified(tmp_path):
+    directory = ROOT / "components"
+    sync = runpy.run_path(str(ROOT / "skills/agentsocket-release/scripts/sync_skills.py"))
+    version = client.COMPONENT_VERSION
+    obj = "AgentSocket.psobj"
+    release = tmp_path / f"AgentSocket-PS16.0-v{version}"
+    release.mkdir()
+    original = tmp_path / f"AgentSocket-v{version}"
+    original.mkdir()
+    (original / obj).write_bytes((directory / obj).read_bytes())
+    for name in sync["CLIENTS"]:
+        for folder in (tmp_path, release):
+            (folder / name).write_text("# client\n", encoding="utf8")
+    binary = (directory / "ps16" / obj).read_bytes()
+    (release / obj).write_bytes(binary)
+    digest = hashlib.sha256(binary).hexdigest()
+    manifest = {"component": version, "platform": "16.0.14", "identityMode": "bridgeRegistry",
+                "sha256": {obj: digest}}
+    entry = release / "manifest.json"
+    entry.write_text(json.dumps(manifest), encoding="utf8")
+    files = sync["component_files"](tmp_path, directory, version, plant16=True)
+    assert set(files) == {directory / "ps16" / name for name in (obj, "AgentSocket.json")}
+    assert all(path.read_bytes() == data for path, data in files.items())
+    entry.write_text(json.dumps(dict(manifest, platform="2404")), encoding="utf8")
+    with pytest.raises(ValueError, match="16.0.14"):
+        sync["component_files"](tmp_path, directory, version, plant16=True)
+    entry.write_text(json.dumps(manifest), encoding="utf8")
+    (release / obj).write_bytes(binary + b"bad")
+    with pytest.raises(ValueError, match="digest"):
+        sync["component_files"](tmp_path, directory, version, plant16=True)
+    (release / obj).write_bytes((original / obj).read_bytes())
+    manifest["sha256"][obj] = hashlib.sha256((original / obj).read_bytes()).hexdigest()
+    entry.write_text(json.dumps(manifest), encoding="utf8")
+    with pytest.raises(ValueError, match="must differ"):
+        sync["component_files"](tmp_path, directory, version, plant16=True)

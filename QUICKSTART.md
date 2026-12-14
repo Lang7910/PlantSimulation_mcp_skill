@@ -1,14 +1,20 @@
 # 把一个新项目接到 AgentSocket
 
-在同一台电脑上使用 Plant Simulation 2404 和 Python 3.10+。以下命令从仓库根目录运行。普通连接仅用 Python 标准库，可以把仓库留在固定位置，项目目录无需存放脚本。
+在同一台电脑上使用 Plant Simulation 和 Python 3.10+。以下命令从仓库根目录运行。普通连接仅用 Python 标准库，可以把仓库留在固定位置，项目目录无需存放脚本。
 
 只需要从已保存的 SPP 导出 PSFM 或在副本上跑实验时，直接使用 [plantsim-com](skills/plantsim-com/SKILL.md) 和装有 `pywin32` 的 Python。可以单独复制 `skills/plantsim-com` 到 Agent 的技能目录。此工作流无需下方的类库、密钥和 MCP 配置，也无法读取工作窗口中尚未保存的修改。
 
 如项目的 `AGENTS.md` 只允许查看已保存的副本，先遵守项目约定，不主动发起在线查询。
 
+## 先选对类库
+
+- Plant Simulation 2404 使用 [2404 原生类库](components/AgentSocket.psobj)。
+- Plant Simulation 16.0 使用 [16.0 原生类库](components/ps16/AgentSocket.psobj)。已在 16.0.14 上验证。其他补丁版如 16.0.4 请先在空模型试载。遇到“model version (2404) is higher”时检查选取的目录。不要在 16.0 上使用 2404 的升级方法。
+- 两个包的文件名和接口版本相同，共用 Python 客户端。16.0 会返回 `platform="16.0"` 和 `identityMode="bridgeRegistry"`，并在实例的 `ASIds` 表中保存标识。只读查询也会登记新对象。请勿清空此表。首次登记后保存模型才能在重开后沿用标识。
+
 ## 第一次接入
 
-1. 先把工作模型另存为本机固定路径的 `.spp`。在类库根节点 Basis 通过 **Load Object** 导入 [AgentSocket.psobj](components/AgentSocket.psobj)，确认得到 `.AgentSocket.AgentSocket`。已有同名类的模型应先备份、核对版本和升级方式，避免覆盖原类。
+1. 先把工作模型另存为本机固定路径的 `.spp`。在类库根节点 Basis 通过 **Load Object** 导入上面对应版本的 `AgentSocket.psobj`，确认得到 `.AgentSocket.AgentSocket`。已有同名类的模型应先备份、核对版本和升级方式，避免覆盖原类。
 2. 从类库把 **一个** AgentSocket Frame 实例拖入要协作的根 Frame，例如 `.Models.Model`。这决定相对路径 `.` 的范围。保持类模板和实例的 Socket 关闭、菜单为只读，保存一次。工作模型已经带有类和实例时无需再次导入。
 3. 把下面的路径改成自己的文件。初始化只在同目录创建缺失的 `.agentsocket.key`，已有密钥会保留。目录内多份模型共用这一文件。不同项目建议使用不同目录。
 

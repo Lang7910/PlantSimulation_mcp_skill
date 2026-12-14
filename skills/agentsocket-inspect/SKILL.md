@@ -9,9 +9,11 @@ metadata:
 
 ## Set up a project
 
-Check the project's access rules before the first request. Use a saved local working model. Import `components/AgentSocket.psobj` from the full repository, place one instance of `.AgentSocket.AgentSocket` in the collaboration root Frame, keep it read-only and save. Check for an existing instance and its version before importing.
+Check the project's access rules before the first request. Use a saved local working model. Check the installed Plant Simulation version before importing. Use `components/AgentSocket.psobj` for 2404 or `components/ps16/AgentSocket.psobj` for 16.0 (tested on 16.0.14). Try other 16.0 patch levels in an empty model first. Import the matching class folder, place one instance of `.AgentSocket.AgentSocket` in the collaboration root Frame, keep it read-only and save. Check for an existing instance and its version before importing.
 
 When setting up a new project, run `py setup_project.py "Work.spp"` in the repository root to create a missing credential next to the model. The user turns on the instance Socket. Run `py setup_project.py "Work.spp" --check` to verify v2 file identity. Supply the path used to open the file. If only the skill is installed, use the bundled client with `--key-file` and `init-key` for initial creation. Preserve any existing key. See QUICKSTART.md in the repository.
+
+On the native 16.0 build, status reports `platform="16.0"` and `identityMode="bridgeRegistry"`. The instance registers actual object references in its internal `ASIds` table, including on first reads. The menu still blocks business edits in read-only mode. Keep the registry intact. IDs persist with a saved model. Recheck them after reopening, replacing the bridge or using Save As. Use the returned object UUID, even if the native attribute list omits UUID. Treat `skipLongIntervals=null` as unavailable.
 
 ## Choose a client
 

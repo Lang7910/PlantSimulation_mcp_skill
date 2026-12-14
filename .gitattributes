@@ -1,2 +1,4 @@
 components/*.psobj binary
 components/AgentSocket.json text eol=lf
+components/ps16/*.psobj binary
+components/ps16/AgentSocket.json text eol=lf

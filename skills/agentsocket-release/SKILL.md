@@ -30,6 +30,10 @@ From the PlantSimulation_mcp_skill root, set `$source` to the trusted AgentSocke
 
 The repository ships the importable class folder separately in `components`. Check the release directory and isolated import, then run `py skills/agentsocket-release/scripts/sync_skills.py --source $source --components components --check`. When necessary use `--update`, review the changes and check again. Use only the versioned `AgentSocket.psobj` and its version and digest metadata. Reject stale root-level copies. Inspect the export for project data, keys and run history. Standalone skills omit the class folder.
 
+### Native 16.0 build
+
+Use the separate 16.0.14 profile from the component project. Run its build script with `-Plant16`, an empty output directory and a Python interpreter with pywin32. Use its test runner with `-Plant16` and the new release directory. The 2404 standalone upgrade does not apply. Keep `components/AgentSocket.psobj` for 2404. Check the separate 16.0 export with `--components components --plant16 --check`. After verifying its source, import and manifest, use `--plant16 --update` with the same component directory to sync both builds. Run the native tests with `-SkillRepository` pointing to this checkout to verify the shipped 16.0 folder against all MCP operations. Include the platform and registry behavior in setup and recovery guidance. Never ship the demo model or a key in the skills.
+
 ## Test MCP and v2 recovery
 
 Check the operation groups and fields in `ps_mcp/operations.py` and preconditions in `ps_mcp/tools/agentsocket.py`. Verify differences between CLI and MCP arguments, read-only behavior, missing extensions, timeouts and lost receipts. Keep the default server on the selected AgentSocket connection. Check that source and packaged installations load the same reviewed client. Only explicit legacy COM selection should register old tools.

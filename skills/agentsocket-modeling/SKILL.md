@@ -19,6 +19,8 @@ For Python run `py agent_socket.py status`. With the `agentsocket-inspect` clien
 
 Check `ok`, `root`, `rootUuid`, `bridge`, `mode`, `canEdit`, `running` and `extensions`. On v2 verify `bridgeUuid` and `modelId` too. Ordinary writes require user authorization, the editable menu option (`允许修改`), `canEdit=true` and `running=false`. During a run only an explicitly authorized stop is permitted. The user controls the menu, window and saving. If conditions fail, report verified facts and pending steps. Leave snapshots untouched.
 
+For `platform="16.0"`, check the parent Frame's coordinate system before creating objects. A typical 2D Frame with a top-left origin uses positive X and negative Y, for example `[4,-2,0]`. Check `AxesOrigin` and `ScalingFactor` for the actual Frame. An `outside_2d_frame` result means the position would cross the pixel origin.
+
 ## Locate and change objects
 
 `.` is the Frame containing the bridge. Start with `py agent_socket.py list .`. Follow `next` through `total`, then use `py agent_socket.py inspect StationA`. Read `object.uuid`, type, origin, `fields.write` and the current value. Check existing names and intended use. Preserve the class and other instances when changing one instance.
