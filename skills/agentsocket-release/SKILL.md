@@ -2,7 +2,7 @@
 name: agentsocket-release
 description: 维护或升级 Plant Simulation AgentSocket 组件、客户端和 AgentSocket 技能组。在新增命令、变更权限、打包发布、核对客户端与 SimTalk 能力或同步技能版本时使用。
 metadata:
-  agentsocket-version: "1.4.1"
+  agentsocket-version: "1.5"
 ---
 
 # AgentSocket 版本维护
@@ -12,9 +12,9 @@ metadata:
 ## 组件项目
 
 - 读项目规则、README、交接和变更记录。若涉及当前模型，先 `py agent_socket.py status`，核对 `root`、`rootUuid`、`bridge`、`mode`、`canEdit`、`running`、`extensions`。本机在线能力与开发版本分别记录。用户管理菜单、Socket 和保存，不能借升级接管其窗口。
-- 在 `simtalk/` 维护模块，核对 ASDispatch 的操作分支、权限和 `status.extensions`，同步客户端参数、错误返回及测试。读操作不能执行用户方法、抽取分布样本或扩大写权限。变更写能力时覆盖只读、运行中、UUID 冲突、越界和写后回读。
+- 在 `simtalk/` 维护模块，核对 ASDispatch 的操作分支、权限和 `status.extensions`，同步客户端参数、错误返回及测试。读操作不能执行用户方法、抽取分布样本或扩大写权限。方法语法检查须确保业务代码不可达，测试错误版本、加密、临时文件摘要和相对绑定。变更写能力时覆盖只读、运行中、UUID 冲突、越界和写后回读。
 - 组件有变化时，在项目中创建空输出目录，执行 `.\build.ps1 -OutputDirectory $out` 和 `.\tests\run.ps1 -ModelDirectory $out`，核对隔离测试结果、全新组件和单方法升级路径。保留输入快照与旧版交付件。密钥留在本机，不能随组件和技能分发。
-- 根据发布清单区分旧版单方法与 v1.4.1 三方法升级。后者在实例 Socket 关闭时由用户更新类上的 ASOnError、ASDispatch、AgentSocketCallback。ASDispatch 使用完整的 `ASDispatch-standalone.simtalk`。保留 ASHandle 的局部错误处理器。模块源码依赖配套方法。用户应用后核对 `extensions` 和 `historyAvailable`。新项目可用发布的 `AgentSocket.psobj`。
+- 根据发布清单区分旧版单方法与 v1.4.1 起的三方法升级。后者在实例 Socket 关闭时由用户更新类上的 ASOnError、ASDispatch、AgentSocketCallback。ASDispatch 使用完整的 `ASDispatch-standalone.simtalk`。保留 ASHandle 的局部错误处理器。模块源码依赖配套方法。用户应用后核对 `extensions` 和 `historyAvailable`。新项目可用发布的 `AgentSocket.psobj`。
 - 同步 ASDispatch 回包版本、README 顶部的 `## vX.Y` 或 `## vX.Y.Z` 标题、变更记录与交接。验证 `py tests/test_watch_agent.py` 和隔离故障用例。明确请求错误、外部仿真错误和可见弹窗的观测范围。
 
 ## 技能仓库

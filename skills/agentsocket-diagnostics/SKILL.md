@@ -2,7 +2,7 @@
 name: agentsocket-diagnostics
 description: 诊断 Siemens Plant Simulation AgentSocket 连不上、权限拒绝、UUID 冲突、命令缺失、SimTalk 报错、弹窗阻塞和写入超时。用于确定一次操作是否生效、哪些错误能在线感知以及如何安全恢复。
 metadata:
-  agentsocket-version: "1.4.1"
+  agentsocket-version: "1.5"
 ---
 
 # AgentSocket 故障诊断
@@ -17,6 +17,8 @@ metadata:
 - `history_unavailable` 常见于只更新 ASDispatch 的旧组件。v1.4.1 完整升级还要更新同版的 AgentSocketCallback 与 ASOnError，保留 ASHandle.ErrorHandler。用户确认升级后再按发布说明操作。
 
 ## 按错误处理
+
+更新普通 Method 时，`stage_missing` 要核对密钥所在目录与模型目录，`stage_changed` 表示临时文件摘要不匹配。`revision_conflict` 或 `binding_conflict` 先回读源码、版本或原绑定。`syntax_error` 与 `unsupported_signature` 都要停止写入，语法通过后仍需验证业务逻辑。
 
 | 现象 | 处理 |
 | --- | --- |

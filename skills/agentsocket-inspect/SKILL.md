@@ -2,7 +2,7 @@
 name: agentsocket-inspect
 description: 通过 Siemens Plant Simulation 的 AgentSocket 本机接口连接用户已打开的模型，查看实时状态、在制品、对象属性、方法签名、控制绑定和继承来源，或导出成员浏览表。适用于在线查询和接口能力识别。仅分析已保存的 PSFM 时用 flowsimulation-core。
 metadata:
-  agentsocket-version: "1.4.1"
+  agentsocket-version: "1.5"
 ---
 
 # AgentSocket 实时查询

@@ -20,6 +20,7 @@ GROUPS = (
      "framecreate frameset framesetcell frameconnect frameinstantiate instantiate"),
     ("1.4", "members attributes methods controls custom getmany getall inheritance distribution", ""),
     ("1.4.1", "health errors", ""),
+    ("1.5", "methodinfo methodcheck controlinfo", "methodcreate methodset bind unbind"),
 )
 VERSION = r"\d+\.\d+(?:\.\d+)?"
 VERSION_LINE = re.compile(rf'^  agentsocket-version: "({VERSION})"$', re.M)

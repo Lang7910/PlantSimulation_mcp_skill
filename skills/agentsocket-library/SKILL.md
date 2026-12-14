@@ -2,7 +2,7 @@
 name: agentsocket-library
 description: 使用 Plant Simulation AgentSocket 浏览 Class Library、创建受管文件夹和派生类、在 Frame 类内建模与连线、把自定义类实例化到模型并验证继承。用于组件复用、类与实例影响范围判断。
 metadata:
-  agentsocket-version: "1.4.1"
+  agentsocket-version: "1.5"
 ---
 
 # AgentSocket 类库与实例
@@ -42,4 +42,6 @@ metadata:
 
 用 `framelist`、`frameget`、`framecell` 回读类。实例用 `py agent_socket.py list 质检单元1` 和 `py agent_socket.py get 质检单元1 Origin` 核对。若开放 `inheritance`，追踪具体属性的生效来源。分别说明结构、外部物流连接和业务控制是否已验证。
 
-接口未开放删除类、删除类内对象、覆盖已有类、嵌套实例化自定义 Frame 或传入源码。多步操作不会自动撤销。遇到超时、冲突或部分成功，先按旧 UUID 和父列表查清已完成项。保留错误序号和方法位置，核对原请求是否触发已有构造控制后才决定下一步。报告内存变更与未验证的影响，由用户决定是否保存。
+接口未开放删除类、删除类内对象、覆盖已有类、嵌套实例化自定义 Frame 或直接通过网络传入源码。多步操作不会自动撤销。遇到超时、冲突或部分成功，先按旧 UUID 和父列表查清已完成项。保留错误序号和方法位置，核对原请求是否触发已有构造控制后才决定下一步。报告内存变更与未验证的影响，由用户决定是否保存。
+
+v1.5 起可在已登记的 Frame 类内部操作普通 Method 和入口、出口控制。按 `agentsocket-modeling` 的方法管理流程传 `--frame $frame --frame-uuid $frameId`，使用类内相对路径和类内对象 UUID。绑定后在类和至少一个实例分别查询 controlinfo 与 methodinfo。实例控制槽应指向该实例内的同层方法，不能只检查类上的路径。

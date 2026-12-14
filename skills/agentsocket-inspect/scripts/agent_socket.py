@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ import sys
 from typing import Any
 
 DEFAULT_KEY = Path(__file__).resolve().with_name(".agentsocket.key")
+COMPONENT_VERSION = "1.5"
 MAX_FRAME = 16384
 MAX_REPLY = 4 * 65536 + 1
 CATALOG = {
@@ -96,6 +98,27 @@ class AgentSocket:
             self.close()
             raise
 
+    def method_source(self, op: str, source: str, **params: Any) -> dict[str, Any]:
+        """Stage UTF-8 source beside the model key. No program text travels in the request."""
+        if op not in ("methodcheck", "methodset") or "token" in params or "sha3" in params:
+            raise ValueError("仅支持本机检查或更新 Method")
+        text = source.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
+        if "\x00" in text or len(text) > 48000:
+            raise ValueError("源码不能包含 NUL，长度上限为 48000 字符")
+        token = secrets.token_hex(16)
+        digest = hashlib.sha3_256(text.encode("utf-8")).hexdigest()
+        path = self.key_path.with_name(f".agentsocket-{token}.simtalk")
+        fd = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(text.encode("utf-8-sig"))
+            result = self.request(op, **params, token=token, sha3=digest)
+            if result["ok"] and result.get("sha3") != digest:
+                raise ValueError("方法摘要不一致，请回读确认")
+            return result
+        finally:
+            path.unlink(missing_ok=True)
+
     def query_all(self, op: str, **params: Any) -> dict[str, Any]:
         """Collect a paged catalog response, pinning object identity after the first page."""
         if op not in CATALOG or op == "inheritance" or "attr" in params:
@@ -134,6 +157,53 @@ def value_arg(value: str) -> Any:
         return value
 
 
+def target_options(parser: argparse.ArgumentParser, *, write: bool = False) -> None:
+    """Shared model or managed Frame addressing. Validate the Frame UUID on the server."""
+    parser.add_argument("--uuid", required=write, default=argparse.SUPPRESS)
+    parser.add_argument("--frame", default=argparse.SUPPRESS, help="已登记的 Frame 类绝对路径")
+    parser.add_argument("--frame-uuid", dest="frameUuid", default=argparse.SUPPRESS)
+
+
+def method_commands(cmds) -> None:
+    actions = {
+        "methodinfo": "读取未加密 Method 的源码、继承状态及版本摘要",
+        "methodcheck": "检查当前正文或 --file 指定的候选代码，不执行业务语句",
+        "methodset": "按旧版本摘要更新 Method 或恢复继承",
+        "methodcreate": "在指定父级新建空白 Method",
+        "controlinfo": "检查入口或出口控制的绑定和继承",
+        "bind": "绑定同层无参 Method，需要核对现有绑定",
+        "unbind": "解除已核实的控制绑定或恢复继承",
+    }
+    for name, description in actions.items():
+        sub = cmds.add_parser(name, help=description)
+        target_options(sub, write=name in ("methodset", "methodcreate", "bind", "unbind"))
+        if name == "methodcreate":
+            sub.add_argument("name")
+            sub.add_argument("xyz", type=float, nargs=3, metavar=("X", "Y", "Z"))
+            sub.add_argument("--parent", dest="path", default=".")
+            continue
+        sub.add_argument("path")
+        if name == "methodinfo":
+            sub.add_argument("--out", type=Path, help="另存 UTF-8 源码到新 .simtalk 文件")
+        elif name == "methodset":
+            sub.add_argument("--revision", required=True, help="methodinfo 返回的原版本")
+            source = sub.add_mutually_exclusive_group(required=True)
+            source.add_argument("--file", type=Path)
+            source.add_argument("--inherit", action="store_true", default=argparse.SUPPRESS)
+        elif name == "methodcheck":
+            sub.add_argument("--file", type=Path)
+        elif name in ("controlinfo", "bind", "unbind"):
+            sub.add_argument("slot", choices=("EntranceCtrl", "ExitCtrl"))
+            if name == "bind":
+                sub.add_argument("method")
+                sub.add_argument("--method-uuid", dest="methodUuid", required=True)
+                sub.add_argument("--revision", default=argparse.SUPPRESS)
+                sub.add_argument("--expected", default="none", help="原方法 UUID，空绑定为 none")
+            if name == "unbind":
+                sub.add_argument("--expected", required=True, help="现有方法 UUID，空绑定为 none")
+                sub.add_argument("--inherit", action="store_true", default=argparse.SUPPRESS)
+
+
 def arguments() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Plant Simulation AgentSocket 本机客户端")
     p.add_argument("--port", type=int, default=30012)
@@ -145,6 +215,7 @@ def arguments() -> argparse.Namespace:
     cmds.add_parser("health", help="查看控制器状态和请求错误摘要，未知状态返回 null")
     errors = cmds.add_parser("errors", help="读取最近的请求失败记录，按序号升序返回")
     errors.add_argument("--after", type=int, default=0, help="仅返回序号大于该值的记录")
+    method_commands(cmds)
     ls = cmds.add_parser("list", help="列举子对象，每页最多 50 个")
     ls.add_argument("path", nargs="?", default=".")
     ls.add_argument("--offset", type=int, default=0)
@@ -275,9 +346,22 @@ def main() -> int:
         else:
             if op == "addattr" and opts["type"] != "string":
                 opts["value"] = value_arg(opts["value"])
+            source_file = opts.pop("file", None)
+            output = opts.pop("out", None)
+            if output is not None and (output.suffix.lower() != ".simtalk" or output.exists()):
+                raise ValueError("请指定尚不存在的 .simtalk 文件")
+            if source_file is not None and source_file.name.lower() == ".agentsocket.key":
+                raise ValueError("不能把密钥文件当作方法源码")
             with AgentSocket(port, key_file, timeout) as client:
                 fetch = client.query_all if opts.pop("all", False) else client.request
-                result = fetch(op, **opts)
+                if source_file is not None:
+                    result = client.method_source(op, source_file.read_text(encoding="utf-8-sig"), **opts)
+                else:
+                    result = fetch(op, **opts)
+            if op == "methodinfo" and output is not None and result["ok"]:
+                with output.open("x", encoding="utf-8", newline="") as stream:
+                    stream.write(result.pop("source"))
+                result["savedTo"] = str(output)
     except (OSError, ValueError) as exc:
         hint = "写入超时后先查询结果，避免重复操作。"
         if isinstance(exc, ConnectionRefusedError):
@@ -290,7 +374,7 @@ def main() -> int:
                           "hint": hint}, ensure_ascii=False), file=sys.stderr)
         return 1
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0 if result["ok"] else 2
+    return 0 if result["ok"] and result.get("valid", True) else 2
 
 
 if __name__ == "__main__":

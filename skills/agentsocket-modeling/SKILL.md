@@ -1,8 +1,8 @@
 ---
 name: agentsocket-modeling
-description: 在用户授权下用 Plant Simulation AgentSocket 修改实时模型中的实例、物料流连接、标量属性、DataTable 单元格和固定自定义成员。用于实际建模和改后验证。修改类模板或从类库实例化时用 agentsocket-library。
+description: 在用户授权下用 Plant Simulation AgentSocket 修改实时模型中的实例、物料流连接、标量属性、DataTable、普通 Method 源码、控制绑定和自定义成员。用于实际建模和改后验证。修改类模板或从类库实例化时用 agentsocket-library。
 metadata:
-  agentsocket-version: "1.4.1"
+  agentsocket-version: "1.5"
 ---
 
 # AgentSocket 模型修改
@@ -35,3 +35,12 @@ metadata:
 - `py agent_socket.py addmethod 加工A AS_Remaining --uuid $stationId`。仅 Station 且已具有整数 `AS_TargetQty` 时支持此固定方法。用 `inspect` 检查定义，不执行方法。自定义源码或绑定控制不在该命令范围内。
 
 结束时列出路径、UUID、原值、新值、回读结果和未完成项。超时、断线或 UUID 冲突先停止写入，按原身份核实是否已生效。支持错误历史时用请求 ID 和错误序号辅助定位，不能凭历史为空就重发。明确变更仅在内存中，由用户决定是否保存。
+
+## 普通 Method 和控制槽
+
+仅在对应扩展开放时使用。查询不会执行待检查的业务语句。源码修改和控制绑定会改变业务行为，先复核同层对象、调用约定、原值和用户授权。
+
+1. 需要独立方法时用 `py agent_socket.py methodcreate 质量判定 3 2 0 --parent . --uuid $parentId`。用 `py agent_socket.py methodinfo 质量判定 --out 原文.simtalk` 备份到新文件，保留 `revision`、`inherited` 和 UUID。
+2. 用 `py agent_socket.py methodcheck 质量判定 --file 候选.simtalk --uuid $methodId` 检查，省略文件则检查现状。要求 `valid=true`。仅支持 SimTalk 2.0 和常见单行签名。原生解析不能保证对象路径、类型和业务效果正确。
+3. 按原版本写入 `py agent_socket.py methodset 质量判定 --file 候选.simtalk --uuid $methodId --revision $revision`。恢复继承用 `--inherit` 替换文件选项。客户端将临时 UTF-8 文件放到密钥同目录，必须与工作模型同目录。回读方法与继承状态。冲突先检查新正文。
+4. `py agent_socket.py controlinfo 检测设备 ExitCtrl` 检查已有绑定。仅绑定同层普通无参、无返回值方法至 EntranceCtrl 或 ExitCtrl。空槽可用 `py agent_socket.py bind 检测设备 ExitCtrl 质量判定 --uuid $stationId --method-uuid $methodId --expected none`。替换时必须明确授权并传原方法 UUID。解除示例为 `py agent_socket.py unbind 检测设备 ExitCtrl --uuid $stationId --expected $methodId`。加 `--inherit` 恢复继承。核对绑定和实际流向，分开报告语法检查与运行验证。
