@@ -51,27 +51,20 @@ For experiment-result questions:
 
 ## Answer Style
 
-Prefer a short answer followed by the minimum reasoning needed to make it defensible:
+Lead with the conclusion. Give the evidence, the main uncertainty and the smallest useful verification step. Respond in the user's language.
 
-```text
-结论：...
-依据：...
-不确定点：...
-建议验证：...
-```
+Useful ways to qualify the result include the following.
 
-Use wording that makes uncertainty clear:
-
-- "这个结论目前只能说明..."
-- "这里不能直接推出..."
-- "如果口径是 A，结论是...；如果口径是 B，结论会变成..."
-- "我之前的判断需要按新结果修正..."
+- "The evidence so far supports only ..."
+- "This observation alone cannot establish ..."
+- "The result depends on whether the metric counts A or B."
+- "The new evidence changes my earlier assessment because ..."
 
 ## Common Mistakes
 
 - Agreeing because the user sounds confident.
 - Explaining away real experimental results to protect an earlier theory.
 - Treating one run or one screenshot as conclusive.
-- Mixing different口径 in the same conclusion.
+- Mixing incompatible units, measurement intervals or metric definitions in one conclusion.
 - Saying "it should not matter" without checking whether the software mechanism makes it matter.
 - Giving only a qualitative answer when a quick numerical sanity check is possible.

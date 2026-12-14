@@ -27,7 +27,7 @@ Fields that must be filled or marked as open:
 - Variants: product, color, carrier type, or shift differences.
 - Statistics: what is counted and where.
 - Interactions: other decision points that feed the same targets or share the same resource.
-- Open items, marked `待确认` / `Review`.
+- Open items, marked `Review` / `Review`.
 
 Use the card to ask the user. Ask about the empty fields, in business language. Do not fill a gap with a guess and hide it in code. When the user cannot answer yet, implement the stated assumption, put it in the card, and log it as debt.
 
@@ -52,6 +52,10 @@ Rules:
 - For paired Class B runs on saved copies, use `plantsim-com`. Match the initial conditions, variant, warm-up and measurement window. Verify the final clock and exclude incomplete runs from the comparison. Use `agentsocket-modeling` when the task requires an authorized run in the open model.
 
 ## Delivering a Change
+
+Check the project access policy before connecting. If live work is permitted, follow `simtalk-engineering` for Method changes. Read `methodinfo` on the correct instance or class, record the UUID, revision and inheritance, and check the proposed source with `methodcheck` where available. A valid check provides syntax evidence only. For an authorized `methodset` use the same verified revision. Reread the stored source and any affected control bindings. If access or support is missing, state the verification gap and use the manual workflow.
+
+Keep separate evidence for candidate validation, stored source and behavior. A Class A short run or a Class B baseline comparison remains pending until actually observed. For saved-copy experiments, confirm which revision was included. An unsaved live change will not appear in an older disk copy.
 
 For authorized AgentSocket changes, report the live model identity, affected objects, previous and verified values or revisions, change class and verification evidence. Use `agentsocket-modeling` for preflight, control binding, readback and recovery. State whether verification includes a run. The user controls saving.
 

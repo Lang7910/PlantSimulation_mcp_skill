@@ -1,3 +1,4 @@
 interface:
-  display_name: "AgentSocket · 实时查询"
-  short_description: "连接本机 Plant Simulation，读取对象、属性、成员列表和继承来源"
+  display_name: "AgentSocket · Inspect"
+  short_description: "Inspect live Plant Simulation objects and inheritance"
+  default_prompt: "Use $agentsocket-inspect to check the live model identity and inspect the work in progress without changing anything."

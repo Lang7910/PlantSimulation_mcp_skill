@@ -155,7 +155,7 @@ Every derived workbook should include:
 - `CT_Audit`: only when CT was extracted from Gantt sheets.
 - `Source_Trace`: source file/sheet/page references for non-obvious mappings.
 
-Do not hide uncertainty. Mark unresolved items as `待确认` or `Review`.
+Do not hide uncertainty. Mark unresolved items as `Review`.
 
 ## Automation
 

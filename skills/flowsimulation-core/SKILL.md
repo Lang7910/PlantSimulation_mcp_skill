@@ -9,6 +9,10 @@ Shared rules for agent work on Plant Simulation projects. Read this first, then 
 
 ## Skill Routing
 
+Read the project's access rules before making any live request, including `status`. For a snapshot-only project, stay within the permitted saved inputs. A loaded bridge and an installed skill never grant access on their own.
+
+The full installation contains this entry skill and the eleven specialists below. With a smaller installation, use an available repository copy of a missing guide or report which guide is missing. Select only the skills relevant to the task. `agentsocket-release` is for maintainers.
+
 | Task | Load |
 |---|---|
 | Any change to model logic or SimTalk: new routing, new control, bug fix, cleanup | `model-change-management` first, then `simtalk-engineering` |
@@ -18,7 +22,7 @@ Shared rules for agent work on Plant Simulation projects. Read this first, then 
 | "Can it be modeled this way", "why did this result happen", experiment comparison | `critical-logic-review` |
 | Export an older SPP to PSFM, test a saved copy or run paired experiments in separate Plant Simulation processes | `plantsim-com` |
 | Set up an AgentSocket project, connect through Python or MCP, inspect live values, members or inheritance | `agentsocket-inspect` |
-| Create, edit, connect or delete model instances via AgentSocket | `agentsocket-modeling` |
+| Create, edit, connect or delete live instances, check or update Method source and bind controls via AgentSocket | `agentsocket-modeling` |
 | Create managed library classes, edit a Frame class or instantiate it | `agentsocket-library` |
 | AgentSocket errors, ambiguous writes, simulation faults or possible dialogs | `agentsocket-diagnostics` |
 | Release AgentSocket or synchronize its skills and clients | `agentsocket-release` |
@@ -34,6 +38,7 @@ The user's Plant Simulation session owns the working model. For live collaborati
 - Read the current value and target UUID. Recheck the object after writing. Report changes in memory separately from the last saved version. The user controls the menu, the Socket and saving. Start, pause or reset a simulation only with specific authorization. An uncertain response calls for verification before further writes.
 - For independent work on saved copies, use `plantsim-com` to write task-specific Python with pywin32. The legacy COM MCP backend remains available for clients that explicitly request it. Never switch to COM to work around a missing extension, failed connection or read-only menu.
 - Saved snapshots (`.psfm`, one text/YAML file per object) are **read-only** for the agent. If the agent edits a snapshot, the user's next save overwrites it, or the user must reopen the model to see it. Neither is acceptable.
+- When the project permits live Method work, first use `methodinfo` to capture current source and revision. Where available, check the candidate with `methodcheck` before an authorized edit. Follow `simtalk-engineering` and `agentsocket-modeling` for exact preconditions, readback and independent behavioral verification.
 - For manual edits and unsupported operations, deliver the object path, exact insertion or replacement point, paste-ready code, change class (see `model-change-management`) and verification steps. The user applies, compiles, runs and saves. Check the next saved snapshot when available.
 - For older models (for example 16.x `.spp`), use a supplied `.psfm` or export a copy using `plantsim-com` with a compatible newer version. Preserve the original, identify the source revision and record the export version. Cross-version snapshots may be stale and simulation results may differ.
 - Distinguish live responses from saved data. Report a failed connection before using any snapshot as historical evidence.

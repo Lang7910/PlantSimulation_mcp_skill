@@ -1,3 +1,4 @@
 interface:
-  display_name: "AgentSocket · 故障诊断"
-  short_description: "诊断 AgentSocket 连接和写入异常，核实仿真报错及弹窗的证据"
+  display_name: "AgentSocket · Diagnostics"
+  short_description: "Diagnose connection failures and uncertain writes"
+  default_prompt: "Use $agentsocket-diagnostics to investigate an unconfirmed write without replaying it."

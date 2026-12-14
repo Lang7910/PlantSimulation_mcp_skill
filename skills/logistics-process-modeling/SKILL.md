@@ -58,7 +58,7 @@ Watch for inconsistent station numbering:
 - Some use `010, 020, 030...`.
 - Some mix `OP`, `ST`, line prefixes, side suffixes, or tool-specific names.
 
-Do not silently merge or split stations because numbering “looks similar.” If evidence conflicts, list the alternatives and ask for confirmation or mark `待确认`.
+Do not silently merge or split stations because numbering “looks similar.” If evidence conflicts, list the alternatives and ask for confirmation or mark `Review`.
 
 ## Naming Rules
 
@@ -155,4 +155,4 @@ Recommended structure:
 - Do not hide side inputs inside station descriptions when they matter for synchronization; draw them as separate branches.
 - Do not duplicate one physical robot/object as multiple independent failure/CT contributors unless the model intentionally needs that abstraction.
 - Prefer clear, reviewable diagrams over visually complex floorplan-like drawings.
-- Mark uncertain mappings with `待确认` or `Review`.
+- Mark uncertain mappings with `Review`.

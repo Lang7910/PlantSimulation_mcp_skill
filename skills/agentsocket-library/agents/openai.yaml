@@ -1,3 +1,4 @@
 interface:
-  display_name: "AgentSocket · 类库与实例"
-  short_description: "通过 AgentSocket 创建受管类库、构建 Frame 类并验证实例继承"
+  display_name: "AgentSocket · Class Library"
+  short_description: "Build reusable Frame classes and verify inheritance"
+  default_prompt: "Use $agentsocket-library to trace a Frame instance back to its source class and check its inherited values."

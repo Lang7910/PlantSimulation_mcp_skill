@@ -104,6 +104,56 @@ def test_status_pins_file_and_bridge_not_just_root(tmp_path):
     assert target.status(live)["error"] == "model_mismatch"
 
 
+def test_file_identity_retains_selected_alias_and_rejects_retargeting(tmp_path, monkeypatch):
+    actual = tmp_path / "project"
+    actual.mkdir()
+    real = saved_model(actual)
+    alias = tmp_path / "mapped" / real.name
+    alias.parent.mkdir()
+    alias.hardlink_to(real)
+    other = tmp_path / "copy.spp"
+    other.write_bytes(real.read_bytes())
+    original_resolve = Path.resolve
+    destination = real.resolve()
+
+    # Simulate a mapped drive on hosts without a Windows drive mapping.
+    def resolve(path, strict=False):
+        if path == alias:
+            return destination
+        return original_resolve(path, strict=strict)
+
+    monkeypatch.setattr(Path, "resolve", resolve)
+    selected = Target.for_model(alias)
+    args = setup_project.mcp_config(selected, True)["mcpServers"]["plant-simulation"]["args"]
+    assert args[1] == str(alias)
+    assert selected.key == real.parent / ".agentsocket.key"
+
+    def status_for(name):
+        digest = hashlib.sha3_256(f"{name}\nbridge".encode()).hexdigest()
+        return Online(ok=True, bridgeUuid="bridge", rootUuid="root", modelId=digest)
+
+    from_alias, from_real = status_for(alias), status_for(destination)
+    assert selected.status(from_alias)["ok"]
+    assert selected.status(from_real)["ok"]
+    assert selected.status(status_for(other))["error"] == "model_mismatch"
+    pinned = Target.for_model(alias, model_id=from_alias.status["modelId"])
+    assert pinned.status(from_real)["error"] == "model_id_mismatch"
+
+    destination = other.resolve()
+    for reply in (from_real, from_alias, status_for(destination)):
+        assert selected.status(reply)["error"] == "model_mismatch"
+    alias.unlink()
+    assert selected.status(from_alias)["error"] == "model_mismatch"
+
+
+def test_removed_model_fails_status_even_with_original_digest(tmp_path):
+    model = saved_model(tmp_path)
+    target = Target.for_model(model)
+    digest = hashlib.sha3_256(f"{model.resolve()}\nbridge".encode()).hexdigest()
+    model.unlink()
+    assert target.status(Online(ok=True, bridgeUuid="bridge", modelId=digest))["error"] == "model_mismatch"
+
+
 def test_component_manifest_and_sync_allowlist(tmp_path):
     directory = ROOT / "components"
     binary = (directory / "AgentSocket.psobj").read_bytes()
@@ -124,5 +174,5 @@ def test_component_manifest_and_sync_allowlist(tmp_path):
     assert {p.name for p in files} == {"AgentSocket.psobj", "AgentSocket.json"}
     assert all(p.read_bytes() == value for p, value in files.items())
     asset.write_bytes(binary + b"1" * 64)
-    with pytest.raises(ValueError, match="密钥"):
+    with pytest.raises(ValueError, match="may contain a key"):
         sync["component_files"](tmp_path, directory, meta["version"])

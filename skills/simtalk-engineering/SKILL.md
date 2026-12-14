@@ -1,6 +1,6 @@
 ---
 name: simtalk-engineering
-description: Write, review, and refactor SimTalk for Siemens Plant Simulation models with maintainable structure. Use when producing paste-ready SimTalk, reviewing existing model code, shortening long waituntil or if conditions, handling randomness, routing, reservations, or statistics code, or running a code health check on a saved .psfm snapshot. Covers language limits that cause wrong code and the structural rules that keep model logic from turning into spaghetti.
+description: Write, review, and refactor SimTalk for Siemens Plant Simulation models with maintainable structure. Use when reading a live Method, checking candidate code with AgentSocket, preparing an authorized edit, producing paste-ready SimTalk, reviewing existing model code, shortening long waituntil or if conditions, handling randomness, routing, reservations, or statistics code, or running a code health check on a saved .psfm snapshot. Covers language limits that cause wrong code and the structural rules that keep model logic from turning into spaghetti.
 ---
 
 # SimTalk Engineering
@@ -42,7 +42,21 @@ Use with `model-change-management`: that skill decides what to change; this one 
 
 Monitor-flag rules: use the flag only in `waituntil`; use the live helper in `if`; every object whose flag is used must have its monitor started (otherwise the flag stays false and MUs hang); do not turn reservations into flags.
 
+## Review live Methods before delivery
+
+Follow project access rules first. For a snapshot-only task, stay with the dated PSFM and the manual workflow. For permitted live work, use `agentsocket-inspect` and `agentsocket-modeling`. Select the ordinary Method and its scope before any edits. A custom member or encrypted Method may not support this workflow.
+
+1. Start with `ps_status` or `py agent_socket.py status`. Verify model and bridge identity, permissions and individual `extensions`. Resolve the Method UUID and any enclosing managed Frame UUID. For class work use `agentsocket-library` to trace inheritance and identify affected instances.
+2. Use `methodinfo` for current `source`, `uuid`, `revision`, `inherited` and `newSyntax`. Prefer this source over a stale snapshot. Preserve the original privately. Determine whether the change belongs on this instance or on its class. Check `controlinfo` separately for affected control slots.
+3. Check the exact candidate before writing. For example, with the local client use `py agent_socket.py methodcheck RoutePart --file candidate.simtalk --uuid $methodId`. In MCP use `ps_query` with `operation="methodcheck"`, the path and UUID in `params` and the proposed code in top-level `source_text`. Omitting the candidate checks the existing source. The client stages a temporary file beside the key. This step leaves the Method unchanged and does not run the business statements.
+4. Require `ok=true` and `valid=true`, matching UUID and revision. Review any signature limits and diagnostics. The check targets supported SimTalk 2.0 syntax and signatures. It cannot prove object availability, types, event ordering, deadlock freedom, correct results or successful execution. Stop on conflicts and reread before revising the candidate.
+5. Only for authorized edits with a writable, stopped target, submit the checked source via `methodset` with the original UUID and `revision`. Keep the same scope. Reread `methodinfo` and compare the actual source, inheritance and revision. For changed bindings, recheck `controlinfo` and its target. Report any runtime verification separately. Leave saving to the user.
+
+If a required extension is missing, provide the supported evidence and a manual change when useful. Never use COM to bypass access restrictions. For explicitly separate experiments on saved copies use `plantsim-com`.
+
 ## Delivering Code
+
+For a live change report the target, verified source difference and the checks completed. For a manual change follow these steps.
 
 - Give object path, method, anchor (`case` label or unique text), and complete replacement code for the region.
 - State change class A or B (definitions in `model-change-management`).

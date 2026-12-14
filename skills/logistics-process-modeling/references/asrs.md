@@ -28,7 +28,7 @@ Do not build crane kinematics and slot tables when the question is only capacity
 - **Availability**: failures per device (MTTF/MTTR or availability), shift calendar, planned stops.
 - **Statistics required**: in/out throughput per hour, cycle time distribution, device utilization by state, inventory level over time, relocation count, outlet blocking time.
 
-Missing optional data is not fatal; mark it `待确认` and state the assumption.
+Missing optional data is not fatal; mark it `Review` and state the assumption.
 
 ## Spec Card Questions per Decision Point
 

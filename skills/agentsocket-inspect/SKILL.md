@@ -1,67 +1,71 @@
 ---
 name: agentsocket-inspect
-description: 通过 Siemens Plant Simulation 的 AgentSocket 本机接口连接用户已打开的模型，查看实时状态、在制品、写入记录、仿真结果、对象属性、方法签名、控制绑定和继承来源，或导出成员浏览表。适用于在线查询和接口能力识别。仅分析已保存的 PSFM 时用 flowsimulation-core。
+description: Connect to an open Siemens Plant Simulation model through local AgentSocket. Inspect live objects, members, inheritance, method source, controls, work in progress, simulation results and write history, or export a member report. Use flowsimulation-core for a saved PSFM alone.
 metadata:
   agentsocket-version: "2.0"
 ---
 
-# AgentSocket 实时查询
+# Inspect a live model with AgentSocket
 
-## 新项目接入
+## Set up a project
 
-使用已保存的本机工作模型。新项目从完整仓库的 `components/AgentSocket.psobj` 导入类库，在协作根 Frame 放置一个 `.AgentSocket.AgentSocket` 实例，保持只读，保存。若模型已经有实例，先核对版本。用户需要初始化时，在仓库根运行 `py setup_project.py "工作模型.spp"`，只创建缺失的同目录密钥。由用户开启实例 Socket，再运行 `py setup_project.py "工作模型.spp" --check` 校验 v2 文件身份。仅安装技能时可以用下面的客户端和 `--key-file` 指向模型目录，首次创建密钥用 `init-key`。已有密钥不可重建。详细步骤见完整仓库的 QUICKSTART.md。
+Check the project's access rules before the first request. Use a saved local working model. Import `components/AgentSocket.psobj` from the full repository, place one instance of `.AgentSocket.AgentSocket` in the collaboration root Frame, keep it read-only and save. Check for an existing instance and its version before importing.
 
-## 选择客户端
+When setting up a new project, run `py setup_project.py "Work.spp"` in the repository root to create a missing credential next to the model. The user turns on the instance Socket. Run `py setup_project.py "Work.spp" --check` to verify v2 file identity. Supply the path used to open the file. If only the skill is installed, use the bundled client with `--key-file` and `init-key` for initial creation. Preserve any existing key. See QUICKSTART.md in the repository.
 
-直接使用本技能的 Python 客户端或仓库的 AgentSocket MCP，两者连接同一模型实例。MCP 第一次在线调用用 `ps_status`。确认 `fileVerified` 和模型身份，目录连接还需人工核对当前实例。离线 `ps_help` 列出已实现命令，传 `operation` 查看参数。按实际 `extensions` 决定可否使用。
+## Choose a client
 
-- MCP 使用 `ps_query` 的 `operation` 与 `params`，v2 可在外层传 `model_id` 固定身份。例如 `{"operation":"get","params":{"path":"EventController","attr":"SimTime"}}`。命令中的复合字段用 `frameUuid`、`classUuid` 等原名。
-- 分页用返回的 `next` 传给下一页的 `offset`。MCP 不接受本机文件、密钥、服务器地址或 `--all` 参数。导出文件、长期观察、带日志的批次与 SPP 备份使用本技能配套的脚本。
-- 下列 Python 示例与 MCP 使用同一套组件命令。发生故障先诊断已选连接，不能转到 COM 打开另一份模型。
+Use the bundled Python client or the AgentSocket MCP adapter for the same instance. Diagnose a failed connection before proceeding. Never switch to a COM copy to work around a failure.
 
-## 先确认连接的模型
+- In MCP, call `ps_status` first. Check model identity and `fileVerified`. A directory-only connection requires independent confirmation of the instance. Use offline `ps_help` with `operation` to inspect parameters. Gate each extension on the live response.
+- For `ps_query` use `operation` and `params`. For example, `{"operation":"get","params":{"path":"EventController","attr":"SimTime"}}`. Keep field names such as `frameUuid` and `classUuid`. On v2, pin the previous `model_id` at the top level.
+- Pass each page's `next` as the next `offset`. MCP does not accept file paths, credentials, server addresses or `--all`. Use the bundled scripts for exports, continuous monitoring, journaled batches and SPP backups.
 
-1. 直接调用 Python 时，第一条在线请求是 `py agent_socket.py status`。可使用项目指定的已核验版本，或用本技能的 [客户端](scripts/agent_socket.py) 和 [浏览表工具](scripts/browse_members.py)。两者仅需 Python 3.10+ 标准库。下文示例均在项目目录执行。
-2. 核对 `ok`、`root`、`rootUuid`、`bridge`、`mode`、`canEdit`、`running`、`simTime` 和 `extensions`。另存副本可能保留相同 UUID，必要时用特征对象核实。用户控制实例 Socket 和下拉菜单，查询保持现有模式。连接失败要说明未取得实时数据，另列快照的来源和时间。
-3. 以在线 `extensions` 逐项判断扩展能力。协议号 `1`、客户端版本和模型文件名都不能证明某个命令已部署。见[命令与版本对照](references/capabilities.md)。旧组件可先用 `list`、`inspect` 和开放的单项 `get`，不要因某个命令缺失就把字段当成空值。
+## Confirm the target
 
-客户端只连接本机，默认端口 30012。密钥默认从脚本同目录读取。使用技能内的客户端时，把 `$client` 设为该脚本的完整路径，在模型目录运行 `py $client --key-file .\.agentsocket.key status`，并对后续命令保留同一参数。只传路径，不展示、复制或随模型分发密钥。不接管窗口，不写 PSFM。
+1. For direct Python access, start with `py agent_socket.py status`. Use a verified local client or the bundled [client](scripts/agent_socket.py) and [member browser](scripts/browse_members.py). Both need only the Python 3.10+ standard library.
+2. Check `ok`, `root`, `rootUuid`, `bridge`, `mode`, `canEdit`, `running`, `simTime` and `extensions`. Copies can share UUIDs. Check a distinguishing object if necessary. The user controls the Socket and menu. Leave them unchanged. If access fails, state that live evidence is unavailable and date any snapshot used.
+3. Check individual extensions against the [command matrix](references/capabilities.md). Protocol `1`, a client version or a filename alone cannot establish support. Older components may offer only `list`, `inspect` and selected `get` fields. Keep unavailable fields distinct from empty values.
 
-核实运行或报错时，若对应扩展存在，查 `py agent_socket.py health` 和 `py agent_socket.py errors`。需要连续观察时用随附的[本机观察工具](scripts/watch_agent.py)，例如 `py watch_agent.py --samples 5 --interval 1`。该脚本同样支持 `--key-file`。请求历史不涵盖独立的仿真错误，窗口提示和日志证据按 `agentsocket-diagnostics` 解释。
+The client connects only to localhost, by default on port 30012. It looks for the key beside the script. Examples assume a local client in the model directory. With a shared installation, set `$client` to its full path and use `py $client --key-file .\.agentsocket.key status` from the model directory. Keep that option before subsequent subcommands. Pass only the path. Never display, copy or distribute the key. Leave the user window and PSFM untouched.
 
-## 选择查询
+If supported, use `py agent_socket.py health` and `py agent_socket.py errors`. For repeated checks, the [local observer](scripts/watch_agent.py) accepts `--key-file` and `py watch_agent.py --samples 5 --interval 1`. Request history cannot establish the absence of simulation errors. See `agentsocket-diagnostics` for interpreting window and log evidence.
 
-以下名字均为示例，先按实际模型替换。`.` 是 AgentSocket 实例的外层 Frame。用真实子节点路径，不进入接口自身。
+## Query the model
 
-| 目标 | 命令 |
+Replace illustrative names with exact model names, preserving case and language. `.` denotes the Frame containing the bridge. Navigate its children and avoid the bridge internals.
+
+| Goal | Commands and checks |
 | --- | --- |
-| 逐层找对象和连接线 | `py agent_socket.py list . --offset 0`，若 `next < total` 则用返回的 `next` 继续。Connector 看 `from`、`to` |
-| 了解对象 | `py agent_socket.py inspect 加工A`，看 `object.uuid`、`fields`、`state`、`custom` |
-| 当前时钟或在制品 | `py agent_socket.py get EventController SimTime`、`py agent_socket.py get 加工A NumMU` |
-| 表格单元或普通未加密 Method 的正文 | `py agent_socket.py cell 检验标准 1 2`（列、行从 1 起）、`py agent_socket.py get 工艺计算 Program` |
-| 全部成员与可读值 | `py agent_socket.py members 加工A --all`、`py agent_socket.py getall 加工A --all`，按名称关联，分别报告条目数、读到的值和失败项 |
-| 分类查看 | `py agent_socket.py attributes 加工A --all`、`py agent_socket.py methods 加工A --all`、`py agent_socket.py controls 加工A --all`、`py agent_socket.py custom 加工A --all` |
-| 一次查几个值 | `py agent_socket.py getmany 加工A ProcTime EnergyCurrentState EntranceCtrl`，每次 1 到 50 项，逐项检查 `ok`、`error` 和 `value` |
-| 值从哪一层继承 | `py agent_socket.py inheritance 质检单元1.检测设备 ProcTime`，核对 `chain`、`source`、`sourceUuid` |
-| 分布及参数 | `py agent_socket.py distribution 加工A ProcTime`，不抽样。省略字段名可分页列出分布 |
+| Browse objects and connectors | `py agent_socket.py list . --offset 0`. Continue while `next < total`. Check `from` and `to` on connectors. |
+| Inspect an object | `py agent_socket.py inspect StationA`. Read `object.uuid`, `fields`, `state` and `custom`. |
+| Read time or inventory | `py agent_socket.py get EventController SimTime` and `py agent_socket.py get StationA NumMU`. |
+| Read a cell or ordinary unencrypted Method | `py agent_socket.py cell Limits 1 2` uses one-based column then row. Use `py agent_socket.py get Calculate Program` for basic source access or `py agent_socket.py methodinfo Calculate` for current source and revision if supported. |
+| Enumerate members and values | `py agent_socket.py members StationA --all` and `py agent_socket.py getall StationA --all`. Join by name and report member, value and failure counts separately. |
+| Filter by kind | `py agent_socket.py attributes StationA --all`, `py agent_socket.py methods StationA --all`, `py agent_socket.py controls StationA --all`, `py agent_socket.py custom StationA --all`. |
+| Read selected values | `py agent_socket.py getmany StationA ProcTime EnergyCurrentState EntranceCtrl`. Request 1 to 50 names and check `ok`, `error` and `value` for each. |
+| Trace inheritance | `py agent_socket.py inheritance InspectUnit1.Tester ProcTime`. Read `chain`, `source` and `sourceUuid`. |
+| Inspect a distribution without sampling | `py agent_socket.py distribution StationA ProcTime`. Omit the attribute to page through distributions. |
 
-- 工时等分布字段的 `value` 可以是格式化文本。实测给常量 ProcTime 写入 4 秒，回读返回 `distribution="Const"` 和 `value="0:04"`。核对分布类型、单位和等效时间，不能把显示文本与数字直接比较。非恒定分布按参数文本核对。
-- 目录里有名字不代表可取值。控制槽只读绑定，方法只读签名，不能通过动态求值探测可执行成员。按 `readable` 和实际回包判断，保留零、false、空引用与失败的区别。
-- 扩展查询可加 `--uuid` 固定对象身份，查受管 Frame 类内对象可加 `--frame .工艺库.质检单元 --frame-uuid $frameId` 并使用类内相对路径。需要跨页时从零开始用 `--all`，或按 `next` 翻页。多页可能跨越不同仿真时刻。按名查分布及继承是单条查询。
-- 需要可检索的离线表时，先确认有 `members`、`getall`、`inheritance`，再用 `py browse_members.py 加工A --trace --out 加工A本次.html`。技能内的导出脚本同样支持 `--key-file`。选择新文件名，说明采集来源和时刻。HTML 可能包含方法源码，按项目要求保管。
+- A four-second constant may return `distribution="Const"` and `value="0:04"`. Compare the distribution, unit and equivalent time. Check the parameter text for nonconstant distributions.
+- A known member may be unreadable. Read control bindings and Method signatures without evaluating executable members. Check `readable` and distinguish zero, false, empty reference and failure.
+- Pin supported queries with `--uuid`. For managed Frame classes, use `--frame .ProcessLib.InspectUnit --frame-uuid $frameId` and class-relative paths. Use `--all` from offset zero or follow `next`. Pages may span different simulation times. Named distribution and inheritance lookups are single requests.
+- Check for `members`, `getall` and `inheritance` before running `py browse_members.py StationA --trace --out StationA.html`. Use a fresh file and record the source and time. The report may contain Method source. Keep it within the project.
 
-## DataTable 范围与导出
+## Read DataTables
 
-确认已开放 `tableinfo`、`tableread`。用 `py agent_socket.py tableinfo 检验标准 --offset 0` 查宽高、列索引、继承和类型，按 next 翻页。列标题也可构成宽度，数据行可能为零。用 `py agent_socket.py tableread 检验标准 1 1 2 5` 从第 1 列第 1 行取 2 列 5 行。空格是 null，需与 0、false 和空字符串区分。公式格会拒绝读取。可用 `--frame` 和 `--frame-uuid` 检查类表。
+Check `tableinfo` and `tableread`. Run `py agent_socket.py tableinfo Limits --offset 0` for dimensions, column indexes, inheritance and types. Follow `next`. Headers may define width even with zero data rows. Use `py agent_socket.py tableread Limits 1 1 2 5` for two columns and five rows from column 1, row 1. Keep null distinct from zero, false and an empty string. Formula cells can cause rejection. Use `--frame` and `--frame-uuid` for class tables.
 
-需要完整标量数据时，用[表格交换工具](scripts/table_io.py)执行 `py table_io.py export 检验标准 --out 检验标准.json`，选择新的本机文件，保留列类型和空格。通过 `--key-file` 传模型目录密钥文件路径。多页读取期间若仿真运行，数据可能跨时刻。
+Use the [table utility](scripts/table_io.py) with `py table_io.py export Limits --out Limits.json` to preserve scalar types and blanks in a fresh local file. Supply the model key path with `--key-file`. Note any activity during paged reads.
 
-## 仿真时钟和同一时刻的结果
+## Query a consistent simulation sample
 
-扩展存在时用 `py agent_socket.py simstate` 核对 controllerUuid、运行与重置标志、simTime、end、variant 和实时倍率。用 `py agent_socket.py results 工位 出口` 取得同一回调里的 1 至 32 个对象状态。可加 `--target-uuids $id1 $id2` 固定身份。按对象实际提供的字段读 NumMU、StatNumIn、StatNumOut 和 StatWorkingPortion，字段缺失不能按 0 计算。使用[实验工具](scripts/run_experiment.py)预览，明确授权后按 `agentsocket-modeling` 执行。
+If available, use `py agent_socket.py simstate` for `controllerUuid`, running and resetting flags, `simTime`, `end`, `variant` and real-time scaling. Use `py agent_socket.py results StationA Outlet` to read 1 to 32 objects in one callback. Pin them with `--target-uuids $id1 $id2`. Read available fields such as `NumMU`, `StatNumIn`, `StatNumOut` and `StatWorkingPortion`. Never substitute zero for missing results. Preview runs with the [experiment utility](scripts/run_experiment.py). Follow `agentsocket-modeling` for authorized execution.
 
-## v2 身份和写入记录
+## Verify v2 identity and history
 
-除根和实例路径外，核对 `bridgeUuid` 和 `modelId`。后者从模型文件位置及桥接实例计算，另存到不同路径后会变。v2.0 需要固定工作文件时，在子命令前传 `--model-id $modelId`。先检查在线版本，旧版可能忽略未知参数。观察工具会比对可用的文件和控制器身份。检查 `changesAvailable` 再读 `py agent_socket.py changes --after 0`，按 `changeSeq`、请求编号与操作名查最近 50 次受理的写请求。首次从 0 开始，后续传上一次 `latest`。遇到 `truncated` 或 `cursorAhead` 时不能推断完整历史。不会记录用户的界面编辑。更早版本或仅更新分发方法时，以实际回读为准。
+Check `bridgeUuid` and `modelId` in addition to the root. The latter depends on the opened path and bridge UUID. A new Save As path changes it. To pin a v2 file, supply `--model-id $modelId` before the subcommand. First confirm v2 support because older components may ignore unknown parameters. The observer compares available file and controller identities.
 
-[批次工具](scripts/agent_batch.py)随附本地记录核对流程，[备份工具](scripts/spp_backup.py)只处理磁盘 SPP。操作步骤见 `agentsocket-modeling`，异常恢复见 `agentsocket-diagnostics`。
+Check `changesAvailable` before `py agent_socket.py changes --after 0`. Inspect up to 50 recent accepted write requests by `changeSeq`, request ID and operation. Start at zero, then use the last `latest`. A truncated history or `cursorAhead` prevents a complete reconstruction. User edits in the UI are outside this history. Always read back the target, especially on older or partially upgraded components.
+
+The [batch utility](scripts/agent_batch.py) reviews local journals. The [backup utility](scripts/spp_backup.py) handles saved SPP files only. See `agentsocket-modeling` for edits and `agentsocket-diagnostics` for recovery.

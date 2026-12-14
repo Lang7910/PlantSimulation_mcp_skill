@@ -1,73 +1,78 @@
 ---
 name: agentsocket-diagnostics
-description: 诊断 Siemens Plant Simulation AgentSocket 连不上、权限拒绝、UUID 冲突、命令缺失、SimTalk 报错、弹窗阻塞和写入超时。用于确定一次操作是否生效、哪些错误能在线感知以及如何安全恢复。
+description: Diagnose local Siemens Plant Simulation AgentSocket connection failures, access denials, UUID conflicts, unsupported operations, SimTalk errors, possible modal dialogs and uncertain writes. Use to verify outcomes and recover interrupted runs or batches.
 metadata:
   agentsocket-version: "2.0"
 ---
 
-# AgentSocket 故障诊断
+# Diagnose AgentSocket failures
 
-先保留故障请求的操作名、时间、路径、原 UUID、期望值、错误码和可得的请求 ID，排除密钥及敏感正文。写请求结果未知时暂停后续写入。通过 MCP 时先查看 `ps_status`，Python 客户端用 `py agent_socket.py status`。用随 `agentsocket-inspect` 提供的客户端时在子命令前加 `--key-file` 指向模型目录的密钥文件。核对 `ok`、`root`、`rootUuid`、`bridge`、`mode`、`canEdit`、`running`、`simTime`、`extensions`。
+Record the operation, time, path, original UUID, intended value, error code and request ID when available. Exclude keys and sensitive payloads. Pause further writes whenever a result is uncertain.
 
-## MCP 诊断
+Check `ps_status` or `py agent_socket.py status` first. With the shared `agentsocket-inspect` client, supply `--key-file` and the local key path before the subcommand. Verify `ok`, `root`, `rootUuid`, `bridge`, `mode`, `canEdit`, `running`, `simTime` and `extensions`. On v2 check `bridgeUuid` and `modelId`.
 
-在配置 MCP 的环境执行 `ps-mcp doctor --model "工作模型.spp"`，默认只检查本地设置。追加 `--probe` 才会查询实例。在线用 `ps_query` 的 `health`、`errors`、`changes`，按实际扩展和日志标志选择。连接失败不能启动 COM 代替用户正在使用的模型。
+## Diagnose MCP
 
-- `identity_unavailable` 表示无法校验指定文件。先确认组件版本，旧版可按项目约定改用目录连接并人工核对根和实例。`model_mismatch` 和 `model_id_mismatch` 时检查另存位置、路径大小写、端口和实际打开的模型。
-- `invalid_arguments` 表示本地参数或报文长度校验拒绝，目标命令尚未发出。`write_unconfirmed` 表示无法确定写入结果。保存 `requestId`，关联 `changes` 的请求编号并回读。不得自动换入口重试。`extension_unavailable` 时核对组件部署版本。`mcpReadOnly=true` 说明 MCP 隐藏了写工具，模型自身模式另看 `canEdit`。
+Run `ps-mcp doctor --model "Work.spp"` in the configured environment. It checks local settings. Add `--probe` for a live request. Use `ps_query` with `health`, `errors` or `changes` according to the advertised extensions and history flags. Never substitute a COM session for a failed connection.
 
-## 选择能得到的证据
+- `identity_unavailable` means the file cannot be verified. Check the component version. For a legacy component, use directory selection only when permitted by project rules and independently verify the root and instance.
+- For `model_mismatch` or `model_id_mismatch` check the open file, Save As location, path case and port. For `--model` use the path used to open the file. The client checks both the selected absolute path and the path it resolved to at selection. A changed drive mapping requires fresh verification. Never drop file verification to clear a mismatch.
+- `invalid_arguments` indicates a local argument or frame-length rejection before dispatch of the target operation. `write_unconfirmed` means the outcome is unknown. Correlate `requestId` with `changes` and read back the target. Do not switch clients to retry.
+- Check the installed component for `extension_unavailable`. `mcpReadOnly=true` hides the write tool. Check the model's `canEdit` independently.
 
-- 先核对在线 `extensions`。开放 `health` 时运行 `py agent_socket.py health`，看 `controllerState`、`simTime`、`consoleLogActive`、`historyAvailable`、`latest`、`lastError`。`simulationError=null`、`dialogOpen=null` 均表示未知。旧版保持 `status` 加对象回读。
-- 若开放 `errors` 且 `historyAvailable=true`，先用 `py agent_socket.py errors`。假如上次返回的 `latest` 是 12，后续用 `py agent_socket.py errors --after 12`。将回包的 `errorSeq` 与条目 `seq`、可得的 `id` 关联。先确认同一实例。记录在连接之间共享，可能随保存保留。不要把其他请求的最近错误归因于本次写入。
-- 保留最近 20 条已进入操作分发的失败摘要。`truncated` 表示遗漏较早记录。`cursorAhead` 时重新核对模型和实例，再从 0 开始。鉴权、解析、诊断命令本身及批量回包内单项失败另查即时响应。错误正文只在即时回包里。缺失记录不能证明成功。
-- `history_unavailable` 常见于只更新 ASDispatch 的旧组件。v1.4.1 完整升级还要更新同版的 AgentSocketCallback 与 ASOnError，保留 ASHandle.ErrorHandler。用户确认升级后再按发布说明操作。
+## Interpret evidence
 
-## 按错误处理
+- If supported, run `py agent_socket.py health`. Check `controllerState`, `simTime`, `consoleLogActive`, `historyAvailable`, `latest` and `lastError`. Null `simulationError` and `dialogOpen` mean unknown. On older components use status and object reads.
+- If `errors` is available with `historyAvailable=true`, run `py agent_socket.py errors`. If `latest` was 12, use `py agent_socket.py errors --after 12` next. Match `errorSeq` to `seq` and the request `id`. History is shared across connections and may survive a save. Verify the instance and avoid attributing another request's failure to this one.
+- The history retains 20 failed dispatch summaries. `truncated` indicates lost earlier entries. For `cursorAhead` recheck the model and instance, then restart at zero. Inspect the immediate response for authentication, parsing, diagnostic commands, individual bulk failures and full error text. A missing entry cannot prove success.
+- For `history_unavailable` check whether only ASDispatch was upgraded. A full v1.4.1 upgrade includes matching AgentSocketCallback and ASOnError methods and preserves ASHandle.ErrorHandler. Follow the release procedure for an authorized upgrade.
 
-更新普通 Method 时，`stage_missing` 要核对密钥所在目录与模型目录，`stage_changed` 表示临时文件摘要不匹配。`revision_conflict` 或 `binding_conflict` 先回读源码、版本或原绑定。`syntax_error` 与 `unsupported_signature` 都要停止写入，语法通过后仍需验证业务逻辑。
+## Respond to errors
 
-| 现象 | 处理 |
+For Method edits, `stage_missing` calls for checking the key and model directories. `stage_changed` indicates a digest mismatch. After `revision_conflict` or `binding_conflict` reread source, revision and binding. Stop on `syntax_error` or `unsupported_signature`. A successful check still leaves behavior to verify.
+
+| Symptom | Action |
 | --- | --- |
-| 拒绝连接、无响应、`client_error` | 检查用户打开的目标模型、实例 Socket 的 On、端口及本机访问设置。默认客户端连接 127.0.0.1 端口 30012，同端口只启用一个实例。保持类模板关闭。不开放外网端口，不代改权限。超时本身无法判定是否有弹窗 |
-| `key_missing`、`unauthorized` | 确认模型文件所在目录与客户端所指的密钥文件对应。默认客户端读脚本同目录。只核对路径和文件是否存在，不显示内容、不覆盖、不为排障重置已有密钥 |
-| `unknown_op` 或 CLI 不认识参数 | 核对在线 `extensions` 与本地 `py agent_socket.py --help`。旧组件可用 `inspect`、`get` 读取已支持字段。未开放的能力如实说明，不能凭协议号推断 |
-| `read_only`、`model_busy` | 保持只读查询。由用户控制菜单和运行状态。即使 `fields.write` 列出字段也要满足当前授权和 `canEdit` |
-| `not_found`、`protected`、`library_protected` | 分清模型相对路径、Basis 绝对目录和受管 Frame 内路径。用相应的 `list`、`liblist`、`framelist` 检查父级和登记范围 |
-| `field_not_allowed`、`field_read_only`、`unknown_member` | 查 `inspect` 和已开放的 `members`。批量结果逐项检查。不能用动态调用方法来尝试读值 |
-| `model_error` | 请求调用链中的 SimTalk 错误可被 `ASHandle.ErrorHandler` 对应的 `ASOnError` 返回。保留 `message` 和 `line`。消息可能截断，路径和请求 ID 可能缺失。先核实所用代码版本及执行中的方法，不把行号直接套到另一版源码 |
-| UUID 不匹配、对象重名、断线、响应不完整 | 核实下表中的实际状态，不替换为新 UUID 强行重试。已有控制方法可能已产生部分副作用 |
+| Refusal, silence or `client_error` | Check the open model, instance Socket, local access and port. Default is 127.0.0.1 port 30012, one instance per port. Keep class templates off, preserve access settings and avoid external ports. A timeout alone cannot identify a dialog. |
+| `key_missing` or `unauthorized` | Compare paths and existence only. The client defaults to the script directory. Never print, overwrite or regenerate an existing key for troubleshooting. |
+| `unknown_op` or CLI argument failure | Compare `extensions` with `py agent_socket.py --help`. Use supported `inspect` and `get` fields. Report absent capabilities. |
+| `read_only` or `model_busy` | Continue with permitted reads. The user controls the menu and simulation. `fields.write` alone grants no authority. |
+| `not_found`, `protected` or `library_protected` | Check parent and registration with `list` for model paths, `liblist` for absolute Basis paths and `framelist` for managed Frame children. |
+| `field_not_allowed`, `field_read_only` or `unknown_member` | Check `inspect`, available `members` and each bulk result. Avoid executing members to probe values. |
+| `model_error` | ASOnError through ASHandle.ErrorHandler can report errors in the request call chain. Preserve `message` and `line`. Text may be truncated and paths or IDs absent. Match the executing Method and source revision before interpreting line numbers. |
+| UUID conflict, duplicate name, disconnection or incomplete response | Verify outcomes below. Never substitute a fresh UUID to force a retry. Existing controls may have produced side effects. |
 
-## 写入结果如何核实
+## Verify uncertain writes
 
-重新连接先核对同一模型和作用域。快照只能说明保存时的状态。
+Reconnect to the same model and scope. A snapshot describes the saved state only.
 
-| 原请求 | 只读核实 |
+| Request | Read-only verification |
 | --- | --- |
-| 新建、派生、实例化 | 列出父级所有页，检查同名项、类型、来源、UUID 和内部内容。仅名称相同不能证明本次创建成功 |
-| 改属性、表格或自定义成员 | 按原 UUID 查对象及原字段、单元格或成员定义，比较原值与目标值 |
-| 连线 | 在同一父级检查 Connector、方向及两端对象身份 |
-| 删除 | 查原父级和目标 UUID。原对象已消失时不能再对同名替代对象发删除 |
+| Create, derive or instantiate | Read all parent pages. Compare name, type, origin, UUID and internal contents. A name alone is insufficient. |
+| Change attribute, table or custom member | Find the original UUID and compare the previous and requested field, cell or definition. |
+| Connect | Check the Connector, direction and endpoint identities in the same parent. |
+| Delete | Check the original parent and UUID. If the object is gone, leave any replacement with the same name untouched. |
 
-报告“已回读符合目标”“仍为旧值”“部分生效”或“无法确认”，分别说明证据。没有确认前不重放写入。接口无自动回滚。
+Report the evidence as verified, unchanged, partial or unknown. Do not replay an unconfirmed write. No rollback occurs automatically.
 
-## 仿真中的错误和弹窗
+## Observe errors and dialogs
 
-`status.ok=true` 只证明本次状态查询成功。独立触发的入口控制、后台方法错误、调试器和模态对话框可能不经过 Socket 请求。时钟不变也可能是暂停、事件耗尽或等待。
+`status.ok=true` proves the status request succeeded. Independent entrance controls, background methods, debuggers and modal dialogs may bypass the request chain. A stationary clock can also indicate a pause, exhausted events or a wait.
 
-1. 若本地有 `watch_agent.py`，用 `py watch_agent.py --samples 5 --interval 1` 做有限次观察。可用项目脚本或 `agentsocket-inspect` 随附工具，后者用 `--key-file` 指向模型同目录的本机密钥。旧组件自动退回 status。超时后只查看已经取得的证据。
-2. Windows 下 `windows.available` 表示是否识别到本次回环连接对应的 Plant Simulation 进程并完成检查。`dialogs` 是可见顶层标准对话框数，`disabledOwners` 提示可能存在模态窗口，`debugHints` 是标题线索。普通对话框也可能被统计。零计数不能排除短暂弹窗或内嵌调试器。
-3. 如有用户指定的本机控制台日志，可加 `--console-log .\console.log`。只匹配最后 64 KiB 中的 2404 英文方法错误。用 `console.lastMatch` 的时间、方法路径及行号核对本次运行。日志可能属于旧副本或上次运行，不把匹配结果当作本次请求的返回值。
+1. Use the local or bundled `py watch_agent.py --samples 5 --interval 1` for bounded observation. Supply `--key-file` as needed. The observer falls back to status on old components. After a timeout, report only collected evidence.
+2. On Windows, `windows.available` requires matching the loopback connection to the Plant Simulation process and completing inspection. `dialogs` counts visible standard top-level dialogs. `disabledOwners` suggests modality and `debugHints` reflects title matches. Ordinary dialogs may count. Zero cannot rule out transient dialogs or embedded debuggers.
+3. For a designated local console log add `--console-log .\console.log`. The observer matches English 2404 Method errors in the last 64 KiB. Correlate `console.lastMatch` by time, path and line. A match may belong to another copy or an earlier run.
 
-- 用户窗口保持原状，不通过 COM 接管或自动点击弹窗。使用已提供的弹窗截图、控制台日志、方法路径和行号核实。缺少证据时明确哪些现象尚无法确认。
-- 仅在任务需要且已授权的隔离副本中，按项目测试流程确认新进程归属，使用独立端口。2404 可在复现前启用 `SetStopSimulationOnError(1)` 和 `OpenConsoleLogFile`，再核对 `HasSimulationError` 与控制台记录。单独抑制消息框并不能证明仿真没有出错。不要对用户窗口应用这些设置。
+Leave the user window and dialogs alone. Use supplied screenshots, logs, Method paths and line numbers. State any remaining uncertainty. For authorized reproduction on an isolated copy, verify process ownership and use a separate port. On 2404, consider `SetStopSimulationOnError(1)` and `OpenConsoleLogFile` before reproduction, then compare `HasSimulationError` with the log. Suppressing message boxes cannot prove success. Never apply those settings to the user window.
 
-## 实验中断
+## Interrupted experiments
 
-实验工具的 end_reached 只说明时钟到达目标。stopped_early 提示提前停止，events_exhausted 表示控制器已初始化但没有下一事件且尚未到目标时间。结合 noNextEvent、nextEventTime、在制品和端点统计区分生产完成与物料阻塞。timeout 代表观察到期，timeout_stop_requested 和 timeout_stopped 分别表示发出暂停及确认停止。遇到 state_changed 或 command_unconfirmed，核对根、控制器、时钟、变体及目标 UUID 后再决策。simulationError=null 表示无法确定全局错误。只观察错误记录可能遗漏其他事件链，按上面的日志和窗口线索交叉核对。
+`end_reached` confirms the target clock only. `stopped_early` indicates an early stop. `events_exhausted` means an initialized controller has no next event before reaching the target. Check `noNextEvent`, `nextEventTime`, work in progress and endpoint statistics for completion or blocking.
 
-## 批次异常与备份恢复
+`timeout` ends observation. `timeout_stop_requested` records a pause request and `timeout_stopped` confirms a stop. After `state_changed` or `command_unconfirmed` recheck the root, controller, clock, variant and target UUIDs. Cross-check window and log evidence when global simulation error status is unknown.
 
-- 区分错误序号 errorSeq 和受理序号 changeSeq。错误摘要中 index 为失败步骤，attempted 为已尝试到的步骤，completed 为此前回读通过的步数。仅受理的回执不能证明观察器或控制代码没有再次改值。
-- 用 `agentsocket-inspect` 随附的 `py agent_batch.py review --journal change.jsonl` 核对。before 为已处于原值，after 为已确认写入且仍符合目标，not_submitted 和 not_attempted 不应回退。conflict 或 unconfirmed 会阻止自动生成可执行回退计划。回执缺失时按原编号、操作、作用域和条数交叉核对模型受理记录，证据不足时不要重放。
-- 保留原始 JSONL，记录逐行校验，不能用其他密钥或另存路径直接恢复。回退中断后重查原记录，重新预览尚待恢复的项目。对象外部的连带影响、仿真运行状态和独立业务控制不在逆向写入范围内。需要磁盘恢复时验证清单并恢复到新文件，不覆盖当前文件。
+## Batch recovery and backups
+
+- Distinguish `errorSeq` from `changeSeq`. In a batch failure, `index` identifies the failed step, `attempted` tracks attempts and `completed` counts earlier verified steps. Observers and controls may still change values after acceptance.
+- Run `py agent_batch.py review --journal change.jsonl` from `agentsocket-inspect`. `before` means the previous value is present. `after` confirms a write still matches. Skip `not_submitted` and `not_attempted`. A `conflict` or `unconfirmed` result blocks automatic rollback planning. For missing receipts match request ID, operation, scope and count against acceptance history. Insufficient evidence precludes replay.
+- Keep the original JSONL, key and model identity. Entries are verified line by line. After interrupted rollback, review the original journal and preview remaining changes again. Inverse writes do not restore external effects, simulation state or independent controls. For disk recovery verify the manifest and restore to a new file.

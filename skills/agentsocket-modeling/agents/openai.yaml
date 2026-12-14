@@ -1,3 +1,4 @@
 interface:
-  display_name: "AgentSocket · 模型修改"
-  short_description: "在授权范围内通过 AgentSocket 创建、连接和修改模型实例并回读验证"
+  display_name: "AgentSocket · Model Editing"
+  short_description: "Edit and verify live model objects with permission"
+  default_prompt: "Use $agentsocket-modeling to review a proposed station edit and show how to verify it before changing the live model."

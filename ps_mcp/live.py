@@ -5,8 +5,9 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import math
+import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -38,6 +39,7 @@ class Target:
     timeout: float = 5.0
     model: Path | None = None
     model_id: str | None = None
+    _resolved_model: Path | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self):
         if not 1 <= self.port <= 65535 or not math.isfinite(self.timeout) or self.timeout <= 0:
@@ -52,15 +54,38 @@ class Target:
             or not self.model.is_file()
         ):
             raise ValueError("请指定已保存的 .spp 工作模型")
+        if self.model is not None:
+            resolved = self.model.resolve(strict=True)
+            if resolved.suffix.lower() != ".spp":
+                raise ValueError("请指定已保存的 .spp 工作模型")
+            object.__setattr__(self, "_resolved_model", resolved)
 
     @classmethod
     def for_model(cls, path: Path, **options) -> Target:
-        model = path.expanduser().resolve()
+        # Keep the drive spelling for --model and for hashing modelFile.
+        model = Path(os.path.abspath(path.expanduser()))
         return cls(model.parent, model=model, **options)
 
     @property
     def key(self) -> Path:
-        return self.directory / KEY_NAME
+        directory = self._resolved_model.parent if self._resolved_model else self.directory
+        return directory / KEY_NAME
+
+    def _matches_file(self, bridge: str, identity: str) -> bool:
+        """Accept the selected spelling or its pinned destination, never a remapped drive."""
+        if self.model is None or self._resolved_model is None:
+            return False
+        try:
+            current = self.model.resolve(strict=True)
+            if str(current) != str(self._resolved_model) or not current.is_file():
+                return False
+        except (OSError, RuntimeError):
+            return False
+        # Windows Path equality folds case. modelFile hashes the original string.
+        return any(
+            hashlib.sha3_256(f"{path}\n{bridge}".encode()).hexdigest() == identity.lower()
+            for path in {str(self.model), str(self._resolved_model)}
+        )
 
     def check_key(self) -> None:
         if self.key.is_symlink() or not self.key.is_file():
@@ -90,8 +115,7 @@ class Target:
                     "root": status.get("root"),
                     "bridge": status.get("bridge"),
                 }
-            digest = hashlib.sha3_256(f"{self.model}\n{bridge}".encode()).hexdigest()
-            if not self.model.is_file() or digest != str(identity).lower():
+            if not self._matches_file(bridge, str(identity)):
                 return {
                     "ok": False,
                     "error": "model_mismatch",

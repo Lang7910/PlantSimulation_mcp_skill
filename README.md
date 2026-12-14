@@ -86,7 +86,7 @@ py .\setup_project.py $model --mcp-config
 
 ## 技能与项目
 
-[flowsimulation-core](skills/flowsimulation-core/SKILL.md) 负责入口和协作方式选择。使用技能无需在项目里复制七个脚本。目录清单和本机安装步骤见 [接入指南](QUICKSTART.md)。
+[flowsimulation-core](skills/flowsimulation-core/SKILL.md) 负责入口和协作方式选择。完整安装覆盖 12 个英文技能，包含入口和 11 个专项技能。技能说明统一使用英文，Agent 仍可按用户语言交流。使用技能无需在项目里复制七个脚本。目录清单和本机安装步骤见 [接入指南](QUICKSTART.md)。
 
 | 技能 | 工作内容 |
 | --- | --- |
@@ -113,6 +113,8 @@ py .\setup_project.py $model --mcp-config
 独立进程只看到已保存的输入，修改留在副本。临时脚本示例和验证步骤见 [Python 与 2404](skills/plantsim-com/references/python-2404.md)。
 
 ## 原 COM 项目的迁移
+
+旧 COM MCP 作为兼容入口保留，供仍依赖既有工具名的客户端使用。能运行本地 Python 的 Agent 处理独立副本时优先使用 `plantsim-com`。
 
 从旧版升级后，默认工具集已改变。需要继续在独立自动化会话里载入其他模型、调用旧版 COM 工具时，显式安装并指定 COM 后端。原有客户端可保留旧工具名并将启动参数改为 `["--backend","com"]`。该后端拥有独立的加载、保存和执行能力，仅用于受信任的独立工作，不用于定位用户正编辑的窗口。
 

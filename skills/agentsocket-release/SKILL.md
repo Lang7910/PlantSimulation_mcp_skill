@@ -1,41 +1,39 @@
 ---
 name: agentsocket-release
-description: 维护或升级 Plant Simulation AgentSocket 组件、客户端和 AgentSocket 技能组。在新增命令、变更权限、打包发布、核对客户端与 SimTalk 能力或同步技能版本时使用。
+description: Maintain the Siemens Plant Simulation AgentSocket component, Python clients and matching skills. Use when adding commands, changing permissions, reviewing SimTalk coverage, packaging a release or synchronizing client and skill versions.
 metadata:
   agentsocket-version: "2.0"
 ---
 
-# AgentSocket 版本维护
+# Maintain an AgentSocket release
 
-维护同一组稳定的技能名。一次发布同步下列两处源码，分别检查组件行为和技能说明。只有技能文档或同步工具变化时，执行技能仓库校验即可。
+Keep stable skill names. Coordinate the component source and the skill repository. For skill documentation or sync-tool changes alone, validate the skill repository.
 
-## 组件项目
+## Component project
 
-- 读项目规则、README、交接和变更记录。若涉及当前模型，先 `py agent_socket.py status`，核对 `root`、`rootUuid`、`bridge`、`mode`、`canEdit`、`running`、`extensions`。本机在线能力与开发版本分别记录。用户管理菜单、Socket 和保存，不能借升级接管其窗口。
-- 在 `simtalk/` 维护模块，核对 ASDispatch 的操作分支、权限和 `status.extensions`，同步客户端参数、错误返回及测试。读操作不能执行用户方法、抽取分布样本或扩大写权限。方法语法检查须确保业务代码不可达，测试错误版本、加密、临时文件摘要和相对绑定。变更写能力时覆盖只读、运行中、UUID 冲突、越界和写后回读。
-- 组件有变化时，在项目中创建空输出目录，执行 `.\build.ps1 -OutputDirectory $out` 和 `.\tests\run.ps1 -ModelDirectory $out`，核对隔离测试结果、全新组件和三方法升级路径。保留输入快照与旧版交付件。密钥留在本机，不能随组件和技能分发。
-- 根据发布清单区分旧版单方法与 v1.4.1 起的三方法升级。后者在实例 Socket 关闭时由用户更新类上的 ASOnError、ASDispatch、AgentSocketCallback。ASDispatch 使用完整的 `ASDispatch-standalone.simtalk`。保留 ASHandle 的局部错误处理器。模块源码依赖配套方法。用户应用后核对 `extensions` 和 `historyAvailable`。新项目可用发布的 `AgentSocket.psobj`。
-- 同步 ASDispatch 回包版本、README 顶部的 `## vX.Y` 或 `## vX.Y.Z` 标题、变更记录与交接。验证 `py tests/test_watch_agent.py` 和隔离故障用例。明确请求错误、外部仿真错误和可见弹窗的观测范围。
+- Read the local rules, README, handoff and change log. For live work first run `py agent_socket.py status`. Check `root`, `rootUuid`, `bridge`, `mode`, `canEdit`, `running` and `extensions`. Record deployed capabilities separately from the development version. The user controls the menu, Socket and saving.
+- Maintain modules in `simtalk/`. Review routing, permissions and `status.extensions` in ASDispatch together with client arguments, errors and tests. Reads must preserve permissions and avoid executing user methods or sampling distributions. Syntax checks must keep business code unreachable. Test unsupported versions, encryption, staged-file digests and relative binding. For writes cover read-only mode, running state, UUID conflicts, scope violations and readback.
+- For component changes, create an empty output directory, run `.\build.ps1 -OutputDirectory $out` and `.\tests\run.ps1 -ModelDirectory $out`. Verify isolation, fresh installation and the three-Method upgrade. Preserve snapshots and older packages. Never distribute local keys.
+- Follow the release manifest for legacy single-Method upgrades versus three-Method upgrades from v1.4.1. For the latter, the user disables the instance Socket and updates ASOnError, ASDispatch and AgentSocketCallback on the class. Use the full `ASDispatch-standalone.simtalk` and preserve ASHandle's local error handler. Modular code depends on companion Methods. After installation check `extensions` and `historyAvailable`. New projects may import the released `AgentSocket.psobj`.
+- Synchronize the ASDispatch response version, the first `## vX.Y` or `## vX.Y.Z` heading in README, the change log and the handoff. Run `py tests/test_watch_agent.py` and isolated error cases. Distinguish request errors, independent simulation faults and visible dialog evidence.
 
-## 技能仓库
+## Skill repository
 
-以 PlantSimulation_mcp_skill 仓库根为工作目录，`$source` 指向可信 AgentSocket 项目根。用仓库中的 [同步工具](scripts/sync_skills.py)，不要改用户已安装的个人副本。
+From the PlantSimulation_mcp_skill root, set `$source` to the trusted AgentSocket source tree. Use the [sync utility](scripts/sync_skills.py) here. Leave personal installations alone.
 
-1. 先运行 `py skills/agentsocket-release/scripts/sync_skills.py --source $source --check`。此操作只检查本地文件，不连接模型。新增、删除或改变读写性质的命令要先核对协议和权限，调整脚本的 `GROUPS`。保留历史首次提供版本，不能仅按当前协议号推断支持范围。
-2. 按变更更新对应正文、参数示例和测试。`agentsocket-inspect` 负责连接和实时查询，`agentsocket-modeling` 负责模型写入，`agentsocket-library` 负责派生、类内建模与实例化，`agentsocket-diagnostics` 负责错误与恢复。只记录已实现能力。相同命令的语义、权限及回包结构变化也要复核。
-3. 检查客户端源码可分发后，运行 `py skills/agentsocket-release/scripts/sync_skills.py --source $source --update`。它刷新五份版本元数据、命令对照表及 `agent_socket.py`、`browse_members.py`、`watch_agent.py`、`table_io.py`、`run_experiment.py`、`agent_batch.py`、`spp_backup.py`，保留手写正文。审阅差异，再运行 `--check`。
-4. 运行 `py -m pytest -q` 及技能验证器，核对命令示例能被客户端解析。按变更场景验证真实返回或隔离测试，包括旧版缺少扩展时的处理。报告源码版本、在线能力、验证情况与待升级项。技能仓库更新不会替换已打开的模型或已安装的技能。
+1. Start with `py skills/agentsocket-release/scripts/sync_skills.py --source $source --check`. This compares local files without contacting a model. When operations are added, removed or reclassified, review protocol and permissions before updating `GROUPS`. Preserve the first supported release for each operation.
+2. Update instructions, parameters, examples and tests. Keep skill prose, references, generated command tables and interface metadata in English. Preserve exact UI literals, object paths and protocol identifiers. `agentsocket-inspect` covers connection and live queries, `agentsocket-modeling` covers edits, `agentsocket-library` covers derivation and instantiation, and `agentsocket-diagnostics` covers failures and recovery. Document only implemented behavior. Check changes in meaning, access or response structure even when names stay the same.
+3. Inspect client sources for distributable content. Run `py skills/agentsocket-release/scripts/sync_skills.py --source $source --update` to refresh five version fields, the command table and the seven clients `agent_socket.py`, `browse_members.py`, `watch_agent.py`, `table_io.py`, `run_experiment.py`, `agent_batch.py` and `spp_backup.py`. Handwritten prose is retained. Review the diff and rerun `--check`.
+4. Run `py -m pytest -q` and the skill validator. Check parsing of CLI examples and verify responses for changed scenarios, including missing extensions on older releases. Report source version, live capabilities, test results and pending upgrades. A repository update leaves open models and installed skills unchanged.
 
-## 通用类库
+## Distribute the class folder
 
-仓库根目录的 `components` 单独提供可导入的 AgentSocket 类库。组件正式发布后，核对发布目录和隔离导入测试，再执行 `py skills/agentsocket-release/scripts/sync_skills.py --source $source --components components --check`。若需同步，改用 `--update`，复查差异并再次检查。只取版本目录的 `AgentSocket.psobj` 及其版本、摘要信息。人工确认导出的文件夹仅含通用类库，不能含项目数据、密钥或运行记录。不要从项目根目录拿旧的同名文件。技能单独安装时不附带类库。
+The repository ships the importable class folder separately in `components`. Check the release directory and isolated import, then run `py skills/agentsocket-release/scripts/sync_skills.py --source $source --components components --check`. When necessary use `--update`, review the changes and check again. Use only the versioned `AgentSocket.psobj` and its version and digest metadata. Reject stale root-level copies. Inspect the export for project data, keys and run history. Standalone skills omit the class folder.
 
-## MCP 回归
+## Test MCP and v2 recovery
 
-同步协议变更时对应检查仓库内 `ps_mcp/operations.py` 的读写分组、字段和 `ps_mcp/tools/agentsocket.py` 的前置检查。验证 CLI 参数与 MCP 参数差异、只读能力、老版本缺少扩展、超时和无回执。保持默认入口只连接用户指定的 AgentSocket。验证独立安装和源码运行都加载同一份受审客户端。只有显式选择旧版 COM 才注册原有工具。
+Check the operation groups and fields in `ps_mcp/operations.py` and preconditions in `ps_mcp/tools/agentsocket.py`. Verify differences between CLI and MCP arguments, read-only behavior, missing extensions, timeouts and lost receipts. Keep the default server on the selected AgentSocket connection. Check that source and packaged installations load the same reviewed client. Only explicit legacy COM selection should register old tools.
 
-在装有 Plant Simulation 2404 的测试机上，可按仓库 README 运行 `tests/integration/run_2404.ps1`。仅使用可信的匹配发布包。脚本单独创建私有测试进程和副本，导入仓库中的类库，核对身份、权限、每个命令和 60 秒产出。新增命令时给 `tests/integration/check_live.py` 加入可验证的场景。默认单元测试不连接用户模型。
+On a Plant Simulation 2404 test host run `tests/integration/run_2404.ps1` as described in README with the matching trusted release. It uses a private process and copy, imports the repository class folder, and checks identity, permissions, command coverage and output after 60 simulated seconds. Add scenarios for new operations to `tests/integration/check_live.py`. Unit tests must remain independent of the user's model.
 
-## v2 回归要点
-
-验证批次的权限与每步身份、同值异继承、过期摘要、错误序号、延迟观察器、断线、回执丢失和回退中断。比较完整部署与三方法升级中实际继承的程序全文。以已保存模型生成独立备份并重开恢复副本。技能脚本不附带模型、身份文件、计划值、运行日志或变更记录。核对已生成的命令对照表和所有随附脚本。
+Test batch permissions, per-step identities, identical values with different inheritance, stale digests, error indexes, delayed observers, disconnects, lost receipts and interrupted rollback. Compare the actual inherited source after a clean install and a three-Method upgrade. Back up a saved model and reopen a separate restoration. Exclude models, credentials, plans, logs and journals from the skills. Check generated references and every bundled script.

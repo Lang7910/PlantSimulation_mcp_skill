@@ -4,6 +4,8 @@
 
 只需要从已保存的 SPP 导出 PSFM 或在副本上跑实验时，直接使用 [plantsim-com](skills/plantsim-com/SKILL.md) 和装有 `pywin32` 的 Python。可以单独复制 `skills/plantsim-com` 到 Agent 的技能目录。此工作流无需下方的类库、密钥和 MCP 配置，也无法读取工作窗口中尚未保存的修改。
 
+如项目的 `AGENTS.md` 只允许查看已保存的副本，先遵守项目约定，不主动发起在线查询。
+
 ## 第一次接入
 
 1. 先把工作模型另存为本机固定路径的 `.spp`。在类库根节点 Basis 通过 **Load Object** 导入 [AgentSocket.psobj](components/AgentSocket.psobj)，确认得到 `.AgentSocket.AgentSocket`。已有同名类的模型应先备份、核对版本和升级方式，避免覆盖原类。
@@ -22,7 +24,7 @@ py .\setup_project.py $model
 py .\setup_project.py $model --check
 ```
 
-看到 `ok=true` 后，核对 `root`、`rootUuid`、`bridge`、`mode`、`canEdit`、`running` 和 `extensions`。v2 的检查还会用模型路径和实例 UUID 校验在线 `modelId`，防止连到另存的同 UUID 副本。路径大小写、映射盘或另存位置不同可能导致校验不通过。按 Plant Simulation 实际打开的完整路径再检查。旧版缺少文件身份，改用下方的 `status` 手工确认实例。
+看到 `ok=true` 后，核对 `root`、`rootUuid`、`bridge`、`mode`、`canEdit`、`running` 和 `extensions`。v2 的检查还会用模型路径和实例 UUID 校验在线 `modelId`，防止连到另存的同 UUID 副本。请按 Plant Simulation 打开时使用的完整路径传入。`--model` 保留传入的绝对路径，并核对首次解析到的目标路径。两种拼写都要与在线桥接实例 UUID 一起计算摘要，任一匹配才能通过。若运行中盘符改指别处，先重新确认路径和实例。不要为了消除 `model_mismatch` 去掉校验。旧版缺少文件身份，改用下方的 `status` 手工确认实例。
 
 ## 日常使用
 
@@ -71,17 +73,44 @@ ps-mcp doctor --model "$model" --probe
 
 ## 给 Agent 配置技能
 
-手动使用 Python 客户端无需安装 Skill。希望 Codex 等 Agent 知道如何选命令、校验身份、处理错误时，给对应的 Agent 环境装一次即可。已有本地副本时先对比版本。下面的可选 PowerShell 示例只复制缺少的技能，跳过已存在的目录。也可以在项目说明里指向本仓库的相应技能文件。
+手动使用 Python 客户端无需安装 Skill。完整技能组采用英文，包括入口和 11 个专项技能。Agent 仍可用中文沟通。只需要部分技能时也可以在项目说明里指向对应的仓库文件。
+
+以下 PowerShell 示例在仓库根目录运行，发现所有含 `SKILL.md` 的技能文件夹。首次执行仅预览。确认列表后将 `$apply` 改为 `$true` 并重新运行。默认新增缺少的技能，保留已安装版本。
+
+从旧版升级时，先比较本地修改。按需将 `$update` 设为具体的名称数组，例如 `@('flowsimulation-core','simtalk-engineering','model-change-management')`。旧入口需要一并更新才能识别新的在线流程。脚本会在 `skill-backups` 下备份被替换的文件，保留本地其他文件。已有开发链接的环境请直接维护链接指向的仓库。
 
 ```powershell
+$ErrorActionPreference = 'Stop'
+$apply = $false
+$update = @()
 $homeDir = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
 $dest = Join-Path $homeDir 'skills'
-$null = New-Item -ItemType Directory -Force -Path $dest
-foreach ($name in 'flowsimulation-core','agentsocket-inspect','agentsocket-modeling','agentsocket-library','agentsocket-diagnostics') {
-    $to = Join-Path $dest $name
-    if (Test-Path -LiteralPath $to) { Write-Output "已存在，保留 $name" }
-    else { Copy-Item -LiteralPath (Join-Path '.\skills' $name) -Destination $to -Recurse }
+$backup = Join-Path $homeDir ('skill-backups\plantsim-' + [guid]::NewGuid().ToString('N'))
+$skills = Get-ChildItem -LiteralPath '.\skills' -Directory | Where-Object {
+    Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf
 }
+foreach ($skill in $skills) {
+    $name = $skill.Name
+    $to = Join-Path $dest $name
+    $exists = Test-Path -LiteralPath $to
+    $action = if (!$exists) { 'Add' } elseif ($name -in $update) { 'Update' } else { 'Keep' }
+    Write-Output "$action $name"
+    if (!$apply -or $action -eq 'Keep') { continue }
+    $files = Get-ChildItem -LiteralPath $skill.FullName -Recurse -File |
+        Where-Object { $_.Extension -in '.md','.yaml','.py' }
+    foreach ($file in $files) {
+        $rel = $file.FullName.Substring($skill.FullName.Length + 1)
+        $out = Join-Path $to $rel
+        if (Test-Path -LiteralPath $out) {
+            $old = Join-Path (Join-Path $backup $name) $rel
+            $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $old)
+            Copy-Item -LiteralPath $out -Destination $old
+        }
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $out)
+        Copy-Item -LiteralPath $file.FullName -Destination $out
+    }
+}
+if (Test-Path -LiteralPath $backup) { Write-Output "Backup $backup" }
 ```
 
-完成后重启或刷新对应的 Agent。编写业务逻辑可再配 `model-change-management` 和 `simtalk-engineering`。维护组件和发布时才需要 `agentsocket-release`。安装技能不会更新已打开的模型。每个项目可使用 [项目模板](templates/project/README.md) 记录本机路径、端口、根 Frame 和授权规则。
+完成后重启或刷新对应的 Agent。仅维护组件和发布时才需要使用 `agentsocket-release`。安装技能不会更新已打开的模型。每个项目可使用 [项目模板](templates/project/README.md) 记录本机路径、端口、根 Frame 和授权规则。
