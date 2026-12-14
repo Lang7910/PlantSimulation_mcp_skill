@@ -2,7 +2,7 @@
 name: agentsocket-diagnostics
 description: 诊断 Siemens Plant Simulation AgentSocket 连不上、权限拒绝、UUID 冲突、命令缺失、SimTalk 报错、弹窗阻塞和写入超时。用于确定一次操作是否生效、哪些错误能在线感知以及如何安全恢复。
 metadata:
-  agentsocket-version: "1.6"
+  agentsocket-version: "1.7"
 ---
 
 # AgentSocket 故障诊断
@@ -54,3 +54,7 @@ metadata:
 
 - 用户窗口保持原状，不通过 COM 接管或自动点击弹窗。使用已提供的弹窗截图、控制台日志、方法路径和行号核实。缺少证据时明确哪些现象尚无法确认。
 - 仅在任务需要且已授权的隔离副本中，按项目测试流程确认新进程归属，使用独立端口。2404 可在复现前启用 `SetStopSimulationOnError(1)` 和 `OpenConsoleLogFile`，再核对 `HasSimulationError` 与控制台记录。单独抑制消息框并不能证明仿真没有出错。不要对用户窗口应用这些设置。
+
+## 实验中断
+
+实验工具的 end_reached 只说明时钟到达目标。stopped_early 提示提前停止，timeout 代表观察到期，timeout_stop_requested 和 timeout_stopped 分别表示发出暂停及确认停止。遇到 state_changed 或 command_unconfirmed，核对根、控制器、时钟、变体及目标 UUID 后再决策。simulationError=null 表示无法确定全局错误。只观察错误记录可能遗漏其他事件链，按上面的日志和窗口线索交叉核对。

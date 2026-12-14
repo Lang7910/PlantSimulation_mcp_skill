@@ -2,7 +2,7 @@
 name: agentsocket-inspect
 description: 通过 Siemens Plant Simulation 的 AgentSocket 本机接口连接用户已打开的模型，查看实时状态、在制品、对象属性、方法签名、控制绑定和继承来源，或导出成员浏览表。适用于在线查询和接口能力识别。仅分析已保存的 PSFM 时用 flowsimulation-core。
 metadata:
-  agentsocket-version: "1.6"
+  agentsocket-version: "1.7"
 ---
 
 # AgentSocket 实时查询
@@ -42,3 +42,7 @@ metadata:
 确认已开放 `tableinfo`、`tableread`。用 `py agent_socket.py tableinfo 检验标准 --offset 0` 查宽高、列索引、继承和类型，按 next 翻页。列标题也可构成宽度，数据行可能为零。用 `py agent_socket.py tableread 检验标准 1 1 2 5` 从第 1 列第 1 行取 2 列 5 行。空格是 null，需与 0、false 和空字符串区分。公式格会拒绝读取。可用 `--frame` 和 `--frame-uuid` 检查类表。
 
 需要完整标量数据时，用[表格交换工具](scripts/table_io.py)执行 `py table_io.py export 检验标准 --out 检验标准.json`，选择新的本机文件，保留列类型和空格。通过 `--key-file` 传模型目录密钥文件路径。多页读取期间若仿真运行，数据可能跨时刻。
+
+## 仿真时钟和同一时刻的结果
+
+扩展存在时用 `py agent_socket.py simstate` 核对 controllerUuid、运行与重置标志、simTime、end、variant 和实时倍率。用 `py agent_socket.py results 工位 出口` 取得同一回调里的 1 至 32 个对象状态。可加 `--target-uuids $id1 $id2` 固定身份。按对象实际提供的字段读 NumMU、StatNumIn、StatNumOut 和 StatWorkingPortion，字段缺失不能按 0 计算。使用[实验工具](scripts/run_experiment.py)预览，明确授权后按 `agentsocket-modeling` 执行。

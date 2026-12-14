@@ -13,7 +13,7 @@ import sys
 from typing import Any
 
 DEFAULT_KEY = Path(__file__).resolve().with_name(".agentsocket.key")
-COMPONENT_VERSION = "1.6"
+COMPONENT_VERSION = "1.7"
 MAX_FRAME = 16384
 MAX_REPLY = 4 * 65536 + 1
 CATALOG = {
@@ -252,6 +252,33 @@ def method_commands(cmds) -> None:
                 sub.add_argument("--inherit", action="store_true", default=argparse.SUPPRESS)
 
 
+def simulation_commands(cmds) -> None:
+    actions = {
+        "simstate": "查询控制器、时钟、结束时间和配置",
+        "results": "在同一回调内读取 1 至 32 个对象的实时状态和统计",
+        "simconfig": "配置结束时间、变体或实时倍率，先查询 simstate",
+        "simstart": "启动或继续到已设置的结束时间，不隐式重置",
+        "simstop": "发出暂停请求，不运行结束控制",
+        "simreset": "重置时钟和在制品，可能触发已有重置控制",
+    }
+    for op, desc in actions.items():
+        sub = cmds.add_parser(op, help=desc, argument_default=argparse.SUPPRESS)
+        write = op not in ("simstate", "results")
+        sub.add_argument("--root-uuid", dest="rootUuid", required=write)
+        sub.add_argument("--uuid", required=write, help="控制器的 controllerUuid")
+        sub.add_argument("--if-state", dest="ifState", help="仅用于需核对原时钟和配置的请求")
+        if op == "simconfig":
+            sub.add_argument("--end", type=float, help="相对仿真零点的结束秒数")
+            sub.add_argument("--variant", type=int)
+            sub.add_argument("--realtime", choices=(True, False), type=value_arg, metavar="true|false")
+            sub.add_argument("--scale", type=float)
+        elif op == "simreset":
+            sub.add_argument("--confirm-reset", dest="confirmReset", action="store_true", required=True)
+        elif op == "results":
+            sub.add_argument("paths", nargs="+")
+            sub.add_argument("--target-uuids", dest="targetUuids", nargs="+")
+
+
 def arguments() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Plant Simulation AgentSocket 本机客户端")
     p.add_argument("--port", type=int, default=30012)
@@ -265,6 +292,7 @@ def arguments() -> argparse.Namespace:
     errors.add_argument("--after", type=int, default=0, help="仅返回序号大于该值的记录")
     method_commands(cmds)
     table_commands(cmds)
+    simulation_commands(cmds)
     ls = cmds.add_parser("list", help="列举子对象，每页最多 50 个")
     ls.add_argument("path", nargs="?", default=".")
     ls.add_argument("--offset", type=int, default=0)

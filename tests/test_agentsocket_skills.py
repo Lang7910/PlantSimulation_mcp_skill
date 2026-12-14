@@ -123,7 +123,7 @@ def test_patch_release_sync_is_scoped_and_idempotent(tmp_path):
     assert RELEASE["VERSION_LINE"].search(updated)[1] == "9.9.1"
     assert updated.split("---", 2)[2] == original.split("---", 2)[2]
     assert {p.name for p in skills.rglob("*") if p.is_file()} == {
-        "SKILL.md", "agent_socket.py", "browse_members.py", "watch_agent.py", "table_io.py", "capabilities.md"
+        "SKILL.md", "agent_socket.py", "browse_members.py", "watch_agent.py", "table_io.py", "run_experiment.py", "capabilities.md"
     }
     (source / "agent_socket.py").write_text("# " + "a" * 64, encoding="utf-8")
     prior_client = (target / "scripts/agent_socket.py").read_bytes()

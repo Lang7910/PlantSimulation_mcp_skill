@@ -1,8 +1,8 @@
 ---
 name: agentsocket-modeling
-description: 在用户授权下用 Plant Simulation AgentSocket 修改实时模型中的实例、物料流连接、标量属性、DataTable、普通 Method 源码、控制绑定和自定义成员。用于实际建模和改后验证。修改类模板或从类库实例化时用 agentsocket-library。
+description: 在用户授权下用 Plant Simulation AgentSocket 修改实时模型中的实例、物料流连接、标量属性、DataTable、普通 Method 源码、控制绑定和自定义成员，以及在明确授权下控制仿真、复现实验。用于实际建模和改后验证。修改类模板或从类库实例化时用 agentsocket-library。
 metadata:
-  agentsocket-version: "1.6"
+  agentsocket-version: "1.7"
 ---
 
 # AgentSocket 模型修改
@@ -10,7 +10,7 @@ metadata:
 ## 写前定位
 
 - 在项目客户端目录先运行 `py agent_socket.py status`。也可用 `agentsocket-inspect` 随附客户端，在子命令前传 `--key-file` 指定模型目录内的密钥文件。只连接本机，不输出密钥。
-- 核对 `ok`、`root`、`rootUuid`、`bridge`、`mode`、`canEdit`、`running` 和 `extensions`。写入须在用户授权范围内，菜单为“允许修改”、`canEdit=true`、`running=false`。由用户控制菜单和仿真。连接、菜单或状态不满足时只给可核实的结果和待执行步骤，不接管窗口或修改快照。
+- 核对 `ok`、`root`、`rootUuid`、`bridge`、`mode`、`canEdit`、`running` 和 `extensions`。普通写入须在用户授权范围内，菜单为“允许修改”、`canEdit=true`、`running=false`。由用户控制菜单，仿真中只允许明确授权的停止请求。连接、菜单或状态不满足时只给可核实的结果和待执行步骤，不接管窗口或修改快照。
 - `.` 是接口所在的外层 Frame。先 `py agent_socket.py list .`，按 `next`、`total` 翻完有关层级，再 `py agent_socket.py inspect 加工A`。读 `object.uuid`、类型、来源、`fields.write` 和原值。已有同名项要核对用途，不能覆盖或重复创建。改一个实例时保留类和其他实例的设置。
 
 ## 按任务选一项
@@ -54,3 +54,13 @@ metadata:
 - `py agent_socket.py tableappend 检验标准 --file 数据.json --uuid $tableId --expected-height 4`。将 4 替换为当前行数，追加完整行。
 - `py agent_socket.py tableinsert 检验标准 row 2 --uuid $tableId` 插入。列插入须加 `--column` 的 JSON 列定义。仅按用户明确目标用 `py agent_socket.py tabledelete 检验标准 column 2 --uuid $tableId` 删除，或用 `py agent_socket.py tableclear 检验标准 1 2 2 1 --uuid $tableId` 清空矩形。
 - 对完整导出文件用 `py table_io.py import 新表 --uuid $tableId --file 检验标准.json` 先预览。核对后加 `--apply`，向非空同结构表追加另需 `--append`。多帧失败可能已写入部分数据，先回读再决定下一步。
+
+## 运行实验
+
+先按 `agentsocket-inspect` 查控制器和目标。只有任务授权运行时才可启停或改变配置，重置会清除在制品并触发已有控制，须明确授权。命令要在 `extensions` 中存在。写前核对 `rootUuid`、`controllerUuid`、`canControl` 和仿真状态，停止需 `status.canStop`。所有回执的 snapshot=before 表示请求前状态，必须再查实际时钟和结果。
+
+- `py agent_socket.py simconfig --root-uuid $root --uuid $ec --end 60 --variant 1 --realtime false --if-state $state`。结束时间从零点算秒，变体只能在未初始化时设置。配置后重新读取 stateToken。
+- `py agent_socket.py simstart --root-uuid $root --uuid $ec --if-state $configured` 启动或继续，需有未来的有限结束时间。不要隐式重置。
+- `py agent_socket.py simstop --root-uuid $root --uuid $ec` 发出暂停，不执行结束控制。停止后核实时钟和是否仍在运行。
+- `py agent_socket.py simreset --root-uuid $root --uuid $ec --confirm-reset --if-state $stopped` 仅在已停止时执行，重读初始化状态、时钟和随机数变体。
+- 用 `agentsocket-inspect` 附带的 `py run_experiment.py 工位 出口 --end 60 --variant 1` 预览，获授权后追加 `--root-uuid $root --uuid $ec --apply --out 结果.json`。可明确选择 `--reset`、`--fast`、`--timeout 30`、`--stop-on-timeout`。配置变化会保留，记录实验条件、目标 UUID、在制品与产出，不保存模型。

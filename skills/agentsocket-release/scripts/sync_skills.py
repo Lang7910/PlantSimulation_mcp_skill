@@ -10,7 +10,7 @@ import sys
 
 
 SKILLS = ("inspect", "modeling", "library", "diagnostics", "release")
-CLIENTS = ("agent_socket.py", "browse_members.py", "watch_agent.py", "table_io.py")
+CLIENTS = ("agent_socket.py", "browse_members.py", "watch_agent.py", "table_io.py", "run_experiment.py")
 # First release, read operations, write operations. Review new operations before packaging.
 GROUPS = (
     ("基础", "status list inspect get cell", "create set setcell connect delete"),
@@ -22,6 +22,7 @@ GROUPS = (
     ("1.4.1", "health errors", ""),
     ("1.5", "methodinfo methodcheck controlinfo", "methodcreate methodset bind unbind"),
     ("1.6", "tableinfo tableread", "tableformat tablewrite tableappend tableclear tableinsert tabledelete"),
+    ("1.7", "simstate results", "simconfig simstart simstop simreset"),
 )
 VERSION = r"\d+\.\d+(?:\.\d+)?"
 VERSION_LINE = re.compile(rf'^  agentsocket-version: "({VERSION})"$', re.M)
