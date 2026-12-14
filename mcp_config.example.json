@@ -1,11 +1,10 @@
 {
   "mcpServers": {
     "plant-simulation": {
-      "command": "uvx",
+      "command": "ps-mcp",
       "args": [
-        "--from",
-        "git+https://github.com/Lang7910/PlantSimulation_mcp_skill",
-        "ps-mcp"
+        "--model",
+        "D:\\Projects\\Line A\\models\\Line.spp"
       ]
     }
   }

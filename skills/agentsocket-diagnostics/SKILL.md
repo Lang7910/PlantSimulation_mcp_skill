@@ -7,7 +7,14 @@ metadata:
 
 # AgentSocket 故障诊断
 
-先保留故障请求的操作名、时间、路径、原 UUID、期望值、错误码和可得的请求 ID，排除密钥及敏感正文。写请求结果未知时暂停后续写入。只在本机用项目客户端执行 `py agent_socket.py status`。用随 `agentsocket-inspect` 提供的客户端时在子命令前加 `--key-file` 指向模型目录的密钥文件。核对 `ok`、`root`、`rootUuid`、`bridge`、`mode`、`canEdit`、`running`、`simTime`、`extensions`。
+先保留故障请求的操作名、时间、路径、原 UUID、期望值、错误码和可得的请求 ID，排除密钥及敏感正文。写请求结果未知时暂停后续写入。通过 MCP 时先查看 `ps_status`，Python 客户端用 `py agent_socket.py status`。用随 `agentsocket-inspect` 提供的客户端时在子命令前加 `--key-file` 指向模型目录的密钥文件。核对 `ok`、`root`、`rootUuid`、`bridge`、`mode`、`canEdit`、`running`、`simTime`、`extensions`。
+
+## MCP 诊断
+
+在配置 MCP 的环境执行 `ps-mcp doctor --model "工作模型.spp"`，默认只检查本地设置。追加 `--probe` 才会查询实例。在线用 `ps_query` 的 `health`、`errors`、`changes`，按实际扩展和日志标志选择。连接失败不能启动 COM 代替用户正在使用的模型。
+
+- `identity_unavailable` 表示无法校验指定文件。先确认组件版本，旧版可按项目约定改用目录连接并人工核对根和实例。`model_mismatch` 和 `model_id_mismatch` 时检查另存位置、路径大小写、端口和实际打开的模型。
+- `invalid_arguments` 表示本地参数或报文长度校验拒绝，目标命令尚未发出。`write_unconfirmed` 表示无法确定写入结果。保存 `requestId`，关联 `changes` 的请求编号并回读。不得自动换入口重试。`extension_unavailable` 时核对组件部署版本。`mcpReadOnly=true` 说明 MCP 隐藏了写工具，模型自身模式另看 `canEdit`。
 
 ## 选择能得到的证据
 

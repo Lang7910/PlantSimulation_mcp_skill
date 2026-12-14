@@ -1,34 +1,33 @@
 import json
-import tomllib
 from pathlib import Path
+
+try:
+    import tomllib
+except ImportError:
+    import tomli as tomllib
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_pyproject_defines_ps_mcp_console_script():
-    pyproject = ROOT / "pyproject.toml"
+def test_pyproject_defines_ps_mcp_console_script_and_isolates_legacy_dependencies():
+    data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    project = data["project"]
+    assert project["name"] == "plant-simulation-mcp"
+    assert project["scripts"]["ps-mcp"] == "ps_mcp.server:main"
+    assert any("pywin32" in dep for dep in project["optional-dependencies"]["com"])
+    assert all("pywin32" not in dep for dep in project["dependencies"])
+    mapping = data["tool"]["setuptools"]["package-dir"]
+    assert mapping["ps_mcp._client"] == "skills/agentsocket-inspect/scripts"
+    assert (ROOT / mapping["ps_mcp._client"] / "agent_socket.py").is_file()
 
-    assert pyproject.exists()
-    data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
 
-    assert data["project"]["name"] == "plant-simulation-mcp"
-    assert data["project"]["scripts"]["ps-mcp"] == "ps_mcp.server:main"
-
-
-def test_example_mcp_config_uses_git_uvx_entrypoint():
+def test_example_mcp_config_selects_a_local_saved_model():
     config_path = ROOT / "mcp_config.example.json"
-
-    assert config_path.exists()
     assert not (ROOT / "mcp_config.exmple.json").exists()
-
     config = json.loads(config_path.read_text(encoding="utf-8"))
     server = config["mcpServers"]["plant-simulation"]
-
-    assert server["command"] == "uvx"
-    assert server["args"] == [
-        "--from",
-        "git+https://github.com/Lang7910/PlantSimulation_mcp_skill",
-        "ps-mcp",
-    ]
-    assert "env" not in server
+    assert server["command"] == "ps-mcp"
+    assert server["args"][0] == "--model"
+    assert server["args"][1].endswith(".spp")
+    assert len(server["args"]) == 2 and "env" not in server

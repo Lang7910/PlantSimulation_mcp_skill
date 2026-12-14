@@ -13,3 +13,5 @@ def test_ci_workflow_runs_core_checks():
     assert "python -m pytest -q" in text
     assert "python -m compileall -q ps_mcp run_server.py" in text
     assert "test_all_skills_have_installable_frontmatter" in text
+    assert "python tests/check_wheel.py dist" in text
+    assert "ubuntu-latest" in text and "windows-latest" in text

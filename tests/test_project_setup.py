@@ -1,16 +1,16 @@
 """No Plant Simulation, pywin32 or network required."""
+
 import hashlib
 import json
-from pathlib import Path
 import runpy
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
 import setup_project
 from ps_mcp.live import Target, client
-
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,7 +26,9 @@ def test_setup_is_idempotent_stdlib_only_and_never_outputs_secret(tmp_path):
     for expected in ("created", "existing"):
         run = subprocess.run(
             [sys.executable, "-B", "-S", str(ROOT / "setup_project.py"), str(model)],
-            cwd=tmp_path, capture_output=True, check=True,
+            cwd=tmp_path,
+            capture_output=True,
+            check=True,
         )
         data = json.loads(run.stdout)
         assert data["ok"] and data["key"] == expected
@@ -55,6 +57,26 @@ def test_check_never_creates_key_or_uses_wrong_path(tmp_path, capsys):
     assert setup_project.main([str(model)]) == 1
     assert "invalid-key-data" not in capsys.readouterr().out
     assert key.read_text(encoding="ascii") == "invalid-key-data"
+
+
+def test_optional_mcp_configuration_is_only_printed(tmp_path, capsys):
+    model = saved_model(tmp_path)
+    assert setup_project.main([str(model), "--mcp-config", "--read-only", "--port", "31512"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    server = result["mcpServers"]["plant-simulation"]
+    assert server == {
+        "command": "ps-mcp",
+        "args": [
+            "--model",
+            str(model.resolve()),
+            "--port",
+            "31512",
+            "--timeout",
+            "5.0",
+            "--read-only",
+        ],
+    }
+    assert list(tmp_path.iterdir()) == [model]
 
 
 class Online:

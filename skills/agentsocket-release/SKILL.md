@@ -30,6 +30,12 @@ metadata:
 
 仓库根目录的 `components` 单独提供可导入的 AgentSocket 类库。组件正式发布后，核对发布目录和隔离导入测试，再执行 `py skills/agentsocket-release/scripts/sync_skills.py --source $source --components components --check`。若需同步，改用 `--update`，复查差异并再次检查。只取版本目录的 `AgentSocket.psobj` 及其版本、摘要信息。人工确认导出的文件夹仅含通用类库，不能含项目数据、密钥或运行记录。不要从项目根目录拿旧的同名文件。技能单独安装时不附带类库。
 
+## MCP 回归
+
+同步协议变更时对应检查仓库内 `ps_mcp/operations.py` 的读写分组、字段和 `ps_mcp/tools/agentsocket.py` 的前置检查。验证 CLI 参数与 MCP 参数差异、只读能力、老版本缺少扩展、超时和无回执。保持默认入口只连接用户指定的 AgentSocket。验证独立安装和源码运行都加载同一份受审客户端。只有显式选择旧版 COM 才注册原有工具。
+
+在装有 Plant Simulation 2404 的测试机上，可按仓库 README 运行 `tests/integration/run_2404.ps1`。仅使用可信的匹配发布包。脚本单独创建私有测试进程和副本，导入仓库中的类库，核对身份、权限、每个命令和 60 秒产出。新增命令时给 `tests/integration/check_live.py` 加入可验证的场景。默认单元测试不连接用户模型。
+
 ## v2 回归要点
 
 验证批次的权限与每步身份、同值异继承、过期摘要、错误序号、延迟观察器、断线、回执丢失和回退中断。比较完整部署与三方法升级中实际继承的程序全文。以已保存模型生成独立备份并重开恢复副本。技能脚本不附带模型、身份文件、计划值、运行日志或变更记录。核对已生成的命令对照表和所有随附脚本。

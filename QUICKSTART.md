@@ -40,6 +40,17 @@ py $client --key-file $key get EventController SimTime
 - 客户端只连接 127.0.0.1。Plant Simulation 的服务端可能监听所有网卡。只在可信本机环境使用，禁止对外开放或转发端口。不要把密钥内容粘贴到聊天、命令行或配置中，也不要随仓库、模型或备份分发。
 - 认证失败先核对所选文件夹、密钥路径和访问权限。不要自动重建密钥。旧版缺少扩展时按 [命令对照](skills/agentsocket-inspect/references/capabilities.md) 选择支持的操作。
 
+## 可选的 MCP 接入
+
+Agent 需要 MCP 工具时，在专用 Python 环境执行 `py -m pip install .` 一次。在仓库根打印这个项目的配置，终端中沿用前面的 `$model`。
+
+```powershell
+py .\setup_project.py $model --mcp-config
+ps-mcp doctor --model "$model" --probe
+```
+
+只需要查询时给第一条命令追加 `--read-only`。配置命令不会写入客户端设置。把输出合并到支持此配置格式的 Agent 客户端，保证它可以找到该 Python 环境里的 `ps-mcp`。如修改了端口，两条命令均追加同样的 `--port 端口号`。MCP 使用同一个本机实例。按 [工具说明](README.md) 先用 `ps_status` 确认目标。
+
 ## 各个文件有什么用
 
 | 文件 | 使用场景 |

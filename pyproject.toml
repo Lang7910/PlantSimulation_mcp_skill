@@ -1,17 +1,18 @@
 [project]
 name = "plant-simulation-mcp"
-version = "0.1.0"
-description = "Model Context Protocol server and agent skills for Siemens Plant Simulation logistics workflows."
+version = "0.2.0"
+description = "AgentSocket MCP for open Plant Simulation models, with an optional legacy COM backend."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "mcp>=1.0.0",
-    "pywin32>=306; platform_system == 'Windows'",
+    "mcp>=1.12,<2",
 ]
 
 [project.optional-dependencies]
+com = ["pywin32>=306; platform_system == 'Windows'"]
 dev = [
     "pytest>=8.0",
+    "tomli>=2; python_version < '3.11'",
 ]
 
 [project.scripts]
@@ -21,8 +22,12 @@ ps-mcp = "ps_mcp.server:main"
 requires = ["setuptools>=69", "wheel"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools.packages.find]
-include = ["ps_mcp*"]
+[tool.setuptools]
+packages = ["ps_mcp", "ps_mcp.tools", "ps_mcp._client"]
+
+# Keep the wheel and the skill on the same reviewed client sources.
+[tool.setuptools.package-dir]
+"ps_mcp._client" = "skills/agentsocket-inspect/scripts"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

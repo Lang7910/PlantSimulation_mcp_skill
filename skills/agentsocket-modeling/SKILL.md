@@ -7,6 +7,14 @@ metadata:
 
 # AgentSocket 模型修改
 
+## 通过 AgentSocket MCP 操作
+
+第一条在线请求使用 `ps_status`。用 `ps_help` 查参数，先用 `ps_query` 读目标。写入用 `ps_edit`，在外层传 `operation`、`root_uuid` 和 v2 的 `model_id`，在 `params` 里传对象的 `uuid` 及该命令参数。新建对象填父级 UUID，连接需两端 UUID。读回对象和修改值。若 `mcpReadOnly=true`，保持只读。
+
+- `methodcheck`、`methodset` 可用外层 `source_text` 传已审阅的 SimTalk。只有本地客户端会把它暂存到模型同目录并核对摘要。不能传任意路径、令牌或用接口直接执行方法。更新前读取 revision 并校验候选方法的 valid。
+- 批次直接传 `steps` 数组。MCP 提供组件级预检、提交、回退和变更查询。需要持久化回退凭据的工作用下面的 `agent_batch.py`，别把组件的请求摘要当成值日志。超时先按 `requestId` 和目标值复核。
+- 下文使用 Python 客户端示范同一批组件操作。选择一个入口完成当前任务，遇到拒绝或回执不明时先诊断。
+
 ## 写前定位
 
 - 在项目客户端目录先运行 `py agent_socket.py status`。也可用 `agentsocket-inspect` 随附客户端，在子命令前传 `--key-file` 指定模型目录内的密钥文件。只连接本机，不输出密钥。

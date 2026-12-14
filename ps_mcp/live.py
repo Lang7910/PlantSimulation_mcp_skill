@@ -1,12 +1,13 @@
 """Shared, standard-library-only target selection for the local AgentSocket bridge."""
+
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import importlib.util
 import math
-from pathlib import Path
 import re
+from dataclasses import dataclass
+from pathlib import Path
 
 
 def _client():
@@ -45,9 +46,11 @@ class Target:
             raise ValueError("请从 status 取得完整的 modelId")
         if not self.directory.is_dir():
             raise ValueError("模型目录不存在")
-        if self.model is not None and (self.model.parent != self.directory
-                                      or self.model.suffix.lower() != ".spp"
-                                      or not self.model.is_file()):
+        if self.model is not None and (
+            self.model.parent != self.directory
+            or self.model.suffix.lower() != ".spp"
+            or not self.model.is_file()
+        ):
             raise ValueError("请指定已保存的 .spp 工作模型")
 
     @classmethod
@@ -80,13 +83,20 @@ class Target:
         if self.model is not None:
             bridge = status.get("bridgeUuid")
             if not identity or not bridge:
-                return dict(ok=False, error="identity_unavailable",
-                            message="此组件无法校验文件身份。旧版可按模型目录连接并人工核对实例。",
-                            root=status.get("root"), bridge=status.get("bridge"))
-            digest = hashlib.sha3_256(f"{self.model}\n{bridge}".encode("utf-8")).hexdigest()
+                return {
+                    "ok": False,
+                    "error": "identity_unavailable",
+                    "message": "此组件无法校验文件身份。旧版可按模型目录连接并人工核对实例。",
+                    "root": status.get("root"),
+                    "bridge": status.get("bridge"),
+                }
+            digest = hashlib.sha3_256(f"{self.model}\n{bridge}".encode()).hexdigest()
             if not self.model.is_file() or digest != str(identity).lower():
-                return dict(ok=False, error="model_mismatch",
-                            message="在线实例与指定 .spp 的文件身份不符，请检查模型路径、大小写和端口。")
+                return {
+                    "ok": False,
+                    "error": "model_mismatch",
+                    "message": "在线实例与指定 .spp 的文件身份不符，请检查模型路径、大小写和端口。",
+                }
         if self.model_id is not None and self.model_id != identity:
-            return dict(ok=False, error="model_id_mismatch", message="当前模型与指定的 modelId 不符。")
+            return {"ok": False, "error": "model_id_mismatch", "message": "当前模型与指定的 modelId 不符。"}
         return status

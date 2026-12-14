@@ -3,7 +3,6 @@ Plant Simulation COM 控制器
 管理与 Plant Simulation 的 COM 连接
 """
 
-import win32com.client
 from typing import Optional, Dict, Any, List
 
 
@@ -55,6 +54,7 @@ class PlantSimulationController:
         """连接到 Plant Simulation"""
         errors = []
         try:
+            import win32com.client
             for prog_id in self._candidate_prog_ids(version):
                 try:
                     self.ps = win32com.client.Dispatch(prog_id)

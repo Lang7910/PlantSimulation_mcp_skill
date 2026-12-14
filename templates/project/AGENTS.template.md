@@ -11,7 +11,9 @@ Copy to the project root as `AGENTS.md` and fill in. Keep it to facts and rules 
 ## Model and snapshots
 
 - Plant Simulation version used by the user: <e.g. 16.04 or 2404>
-- Working model: <path to .spp>; edited only by the user.
+- Working model at <path to .spp>, saved by the user in Plant Simulation.
+- Collaboration mode is <AgentSocket / manual snapshot review>. For live access, use port <30012>, the local key beside the model and the verified root <.Models.Model>. Keep credentials out of notes and version control.
+- Use <shared Python client path or AgentSocket MCP entry>. Review the live status again after a Save As or a change of file location.
 - Snapshot for agents: <path pattern of .psfm>, latest: <name, date>. Read-only. If several copies exist, the one the user names wins.
 - Run root frame: <e.g. .Models.Model>
 - Where project code lives: <frames/classes holding the project's own SimTalk>
@@ -33,7 +35,9 @@ Copy to the project root as `AGENTS.md` and fill in. Keep it to facts and rules 
 
 ## Rules
 
-- Agents do not edit snapshots or the working model. Deliver: object path, location, paste-ready code, change class (A/B), verification.
+- First check `ps_status` or the shared client's `status`. Verify root, rootUuid, bridge, modelId if available, mode, canEdit, running and extensions. Use AgentSocket only for authorized changes. Check current values and UUIDs first and read back afterwards. Verify uncertain results before continuing.
+- Leave menu, Socket and saving to the user. Start, stop or reset the simulation only with specific authorization. Never launch a separate COM session as a fallback.
+- Snapshots are read-only. When an operation is unavailable, provide the exact manual change, change class (A/B) and verification steps.
 - SimTalk: follow `simtalk-engineering`; keep array literals and parameter lists on one line; do not invent functions not present in <version>.
 - Before new routing or control logic, write a spec card in `notes/specs/` (`model-change-management`).
 - Random streams: <stream number per decision point, or "single helper <name>">

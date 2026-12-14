@@ -11,3 +11,7 @@ paths:
 plant_simulation:
   default_model: ""
   version: "24.4"
+  # Project notes only. Pass the selected model path and port explicitly.
+  collaboration: "agentsocket"
+  root_frame: ".Models.Model"
+  port: 30012

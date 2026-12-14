@@ -1,6 +1,6 @@
 ---
 name: flowsimulation-core
-description: Entry skill for Siemens Plant Simulation logistics and manufacturing simulation work (body shop, paint shop, final assembly, AGV/AMR, AS/RS, EMS, conveyors, warehouses). Use at the start of any Plant Simulation project task, when reading a saved .psfm snapshot, writing or reviewing SimTalk for a model, planning a model change, or handing a project over between sessions. Sets the collaboration rules and routes to the specialised skills.
+description: Entry skill for Siemens Plant Simulation logistics and manufacturing simulation work (body shop, paint shop, final assembly, AGV/AMR, AS/RS, EMS, conveyors, warehouses). Use at the start of any Plant Simulation project task, when connecting to an open model via AgentSocket or its MCP tools, reading a saved .psfm snapshot, writing or reviewing SimTalk for a model, planning a model change, or handing a project over between sessions. Sets the collaboration rules and routes to the specialised skills.
 ---
 
 # Flow Simulation Core
@@ -16,7 +16,7 @@ Shared rules for agent work on Plant Simulation projects. Read this first, then 
 | Input-data audit, process flow, station granularity, naming, object abstraction | `logistics-process-modeling` |
 | TA/availability, cycle-time, safety-zone, input or theoretical-capacity workbooks | `ta-workbook-filler` |
 | "Can it be modeled this way", "why did this result happen", experiment comparison | `critical-logic-review` |
-| Connect to an AgentSocket model, inspect live values, members or inheritance | `agentsocket-inspect` |
+| Set up an AgentSocket project, connect through Python or MCP, inspect live values, members or inheritance | `agentsocket-inspect` |
 | Create, edit, connect or delete model instances via AgentSocket | `agentsocket-modeling` |
 | Create managed library classes, edit a Frame class or instantiate it | `agentsocket-library` |
 | AgentSocket errors, ambiguous writes, simulation faults or possible dialogs | `agentsocket-diagnostics` |
@@ -26,13 +26,17 @@ Several can apply at once. A request such as "add a repair loop" is a model chan
 
 ## Collaboration Model
 
-The user's Plant Simulation session owns the working model. Use the project's collaboration mode.
+The user's Plant Simulation session owns the working model. For live collaboration, prefer AgentSocket. Use the bundled Python client or the AgentSocket MCP tools. Both communicate with the same instance through the same local socket. Skills explain the workflow and are optional for direct Python use.
+
+- Start with `ps_status` or the appropriate client's `status` command. For a new project follow `agentsocket-inspect`. A project can point to a shared installation. Only the model and its local credential need to live in the model folder.
+- Check the root path, root UUID, bridge, current mode, running state and advertised extensions. For v2 also check the file identity. When using MCP, select the saved model with `--model`. Use `ps_help` for the parameter names and `ps_query` for reads. Supply `root_uuid` and the available `model_id` to `ps_edit` for authorized changes. Consult the matching skill before writing.
+- Read the current value and target UUID. Recheck the object after writing. Report changes in memory separately from the last saved version. The user controls the menu, the Socket and saving. Start, pause or reset a simulation only with specific authorization. An uncertain response calls for verification before further writes.
+- Use the separate legacy COM backend only for explicitly requested automation in an isolated session. Never use COM as a fallback for a missing extension, failed connection or read-only menu.
 
 - Saved snapshots (`.psfm`, one text/YAML file per object) are **read-only** for the agent. If the agent edits a snapshot, the user's next save overwrites it, or the user must reopen the model to see it. Neither is acceptable.
-- For projects using AgentSocket, first check `py agent_socket.py status` and verify the intended instance, permissions and available extensions. Use only authorized operations. Read back changes by UUID and report what changed in memory. The user controls the menu, simulation and save.
 - For manual edits and unsupported operations, deliver the object path, exact insertion or replacement point, paste-ready code, change class (see `model-change-management`) and verification steps. The user applies, compiles, runs and saves. Check the next saved snapshot when available.
 - For models that must stay in an older version (for example 16.x `.spp`), the user saves a `.psfm` copy from a newer version for the agent to read and keeps editing the original. Treat the copy as possibly stale; ask which copy is current when several exist.
-- Do not use COM/MCP tools to drive the user's open model window unless the user explicitly asks. Distinguish live responses from saved data. Report a failed connection before using any snapshot as historical evidence.
+- Distinguish live responses from saved data. Report a failed connection before using any snapshot as historical evidence.
 - Follow the project `AGENTS.md`; project rules override this skill.
 
 ## Reading a `.psfm` Snapshot
@@ -64,7 +68,7 @@ If the project lacks these, propose creating them from the templates the first t
 Start of session:
 
 1. Read `AGENTS.md` and `notes/handoff.md` if present.
-2. Identify the latest snapshot and compare it with what the handoff says was delivered.
+2. Confirm the live target for an online task. For saved-file analysis, identify the latest snapshot and compare it with the handoff.
 3. Check the debt ledger in `notes/changelog.md` before adding new features.
 
 End of a session that changed or planned model logic:

@@ -2,11 +2,14 @@
 
 ## Project Structure & Module Organization
 
-This repository contains a Python MCP server for Siemens Plant Simulation.
+This repository supports the user's open Siemens Plant Simulation model through AgentSocket, with an optional Python MCP adapter and an explicit legacy COM backend.
 
+- `components/AgentSocket.psobj` is the generic importable class folder. `setup_project.py` initializes a missing model-directory credential or verifies an explicitly selected v2 file.
+- `skills/agentsocket-inspect/scripts/` supplies the standard-library clients and the same code packaged for MCP.
 - `run_server.py` is the stdio entry point used by MCP clients.
 - `ps_mcp/server.py` creates the `FastMCP` server and registers tool modules.
-- `ps_mcp/controller.py` manages the Plant Simulation COM connection.
+- `ps_mcp/live.py`, `ps_mcp/operations.py` and `ps_mcp/tools/agentsocket.py` handle the verified model target, reviewed operation parameters and per-call permissions.
+- `ps_mcp/controller.py` manages COM for an explicitly selected separate session. Never fall back to COM when AgentSocket fails.
 - `skills/` stores local Codex/agent skill guides related to logistics simulation.
 - `mcp_config.example.json` shows client configuration.
 - `templates/project/` documents the recommended local project layout.
@@ -15,10 +18,11 @@ This repository contains a Python MCP server for Siemens Plant Simulation.
 
 - `python -m pip install -e .` installs the MCP package for local development.
 - `ps-mcp` starts the MCP server after installation; it is not an interactive terminal prompt.
-- `ps-mcp doctor` checks local environment diagnostics without starting stdio transport.
+- `ps-mcp doctor --model "model.spp"` checks the local setup. Adding `--probe` queries status without starting stdio transport.
+- Run the AgentSocket release skill checks when changing the protocol, packaged client or class folder. Keep live credentials and project assets out of distributions.
 - `python run_server.py` starts the same server through the compatibility entry point.
 - `pytest -q` runs the test suite.
-- `python -m compileall -q ps_mcp run_server.py` checks Python syntax.
+- `python -m compileall -q ps_mcp run_server.py setup_project.py` checks Python syntax.
 
 ## Coding Style & Naming Conventions
 

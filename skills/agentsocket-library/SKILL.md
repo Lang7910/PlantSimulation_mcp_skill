@@ -7,7 +7,9 @@ metadata:
 
 # AgentSocket 类库与实例
 
-在项目中先执行 `py agent_socket.py status`。也可用 `agentsocket-inspect` 的客户端，在子命令前用 `--key-file` 指向模型目录的密钥文件。只连接本机，不展示密钥。核对 `ok`、`root`、`rootUuid`、`bridge`、`mode`、`canEdit`、`running` 和每个拟用命令对应的 `extensions` 条目。
+使用 AgentSocket MCP 时先查 `ps_status`。用 `ps_query` 的 `liblist`、`framelist` 和 `frameinspect` 确认路径和 UUID。用 `ps_help` 核对命令参数，再按权限用 `ps_edit`，外层填 `root_uuid` 和 v2 的 `model_id`。在 `params` 内分别填 `frameUuid`、`classUuid`、`uuid` 等。类操作影响范围可能超过当前实例，写后核实继承和实例状态。
+
+使用 Python 时在项目中先执行 `py agent_socket.py status`。也可用 `agentsocket-inspect` 的客户端，在子命令前用 `--key-file` 指向模型目录的密钥文件。只连接本机，不展示密钥。核对 `ok`、`root`、`rootUuid`、`bridge`、`mode`、`canEdit`、`running` 和每个拟用命令对应的 `extensions` 条目。
 
 只查看类库可用只读模式。写操作还需用户已授权该作用域、菜单“允许修改”、`canEdit=true`、`running=false`。由用户控制菜单和仿真，不接管窗口，不改 PSFM。改某个实例时不要上移到类，改类时先查 `frameinspect` 的 `state.NumChildren` 和相关实例的继承来源。直接子项计数不能代表全部受影响对象。
 

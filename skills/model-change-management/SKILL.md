@@ -52,14 +52,16 @@ Rules:
 
 ## Delivering a Change
 
-Each delivery to the user contains:
+For authorized AgentSocket changes, report the live model identity, affected objects, previous and verified values or revisions, change class and verification evidence. Use `agentsocket-modeling` for preflight, control binding, readback and recovery. State whether verification includes a run. The user controls saving.
+
+When delivering a manual edit, include the following items.
 
 1. Object path and exact location (method, `case` label, anchor text; line numbers only as a hint, they drift between snapshots).
 2. Complete paste-ready code for the replaced region.
 3. Change class and what to verify.
 4. Which spec card or log entry it belongs to.
 
-After the user saves, read the new snapshot and confirm what landed.
+When the user supplies a fresh saved snapshot, compare it with the intended change. Keep unsaved live observations separate.
 
 ## Change Log and Debt Ledger
 
@@ -72,7 +74,7 @@ When open debt in one area exceeds about five items, or the same area gets a thi
 
 ## Bug Fixes
 
-- Reproduce or locate the cause in the snapshot before proposing code. State the mechanism, not just the symptom.
+- Locate the cause in current live evidence or a dated snapshot before proposing code. Explain the mechanism behind the symptom.
 - Fix the cause in the mechanism that owns it. A guard added downstream of the real cause is debt and must be logged as such.
 - Check whether the same defect pattern exists elsewhere (copied branches, copied classes) and list those locations.
 
