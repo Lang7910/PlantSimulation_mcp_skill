@@ -2,7 +2,7 @@
 name: agentsocket-release
 description: 维护或升级 Plant Simulation AgentSocket 组件、客户端和 AgentSocket 技能组。在新增命令、变更权限、打包发布、核对客户端与 SimTalk 能力或同步技能版本时使用。
 metadata:
-  agentsocket-version: "1.5"
+  agentsocket-version: "1.6"
 ---
 
 # AgentSocket 版本维护
@@ -23,5 +23,5 @@ metadata:
 
 1. 先运行 `py skills/agentsocket-release/scripts/sync_skills.py --source $source --check`。此操作只检查本地文件，不连接模型。新增、删除或改变读写性质的命令要先核对协议和权限，调整脚本的 `GROUPS`。保留历史首次提供版本，不能仅按当前协议号推断支持范围。
 2. 按变更更新对应正文、参数示例和测试。`agentsocket-inspect` 负责连接和实时查询，`agentsocket-modeling` 负责模型写入，`agentsocket-library` 负责派生、类内建模与实例化，`agentsocket-diagnostics` 负责错误与恢复。只记录已实现能力。相同命令的语义、权限及回包结构变化也要复核。
-3. 检查客户端源码可分发后，运行 `py skills/agentsocket-release/scripts/sync_skills.py --source $source --update`。它刷新五份版本元数据、命令对照表及 `agent_socket.py`、`browse_members.py`、`watch_agent.py`，保留手写正文。审阅差异，再运行 `--check`。
+3. 检查客户端源码可分发后，运行 `py skills/agentsocket-release/scripts/sync_skills.py --source $source --update`。它刷新五份版本元数据、命令对照表及 `agent_socket.py`、`browse_members.py`、`watch_agent.py`、`table_io.py`，保留手写正文。审阅差异，再运行 `--check`。
 4. 运行 `py -m pytest -q` 及技能验证器，核对命令示例能被客户端解析。按变更场景验证真实返回或隔离测试，包括旧版缺少扩展时的处理。报告源码版本、在线能力、验证情况与待升级项。技能仓库更新不会替换已打开的模型或已安装的技能。

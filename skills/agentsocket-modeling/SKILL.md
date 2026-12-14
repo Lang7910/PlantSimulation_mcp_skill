@@ -2,7 +2,7 @@
 name: agentsocket-modeling
 description: 在用户授权下用 Plant Simulation AgentSocket 修改实时模型中的实例、物料流连接、标量属性、DataTable、普通 Method 源码、控制绑定和自定义成员。用于实际建模和改后验证。修改类模板或从类库实例化时用 agentsocket-library。
 metadata:
-  agentsocket-version: "1.5"
+  agentsocket-version: "1.6"
 ---
 
 # AgentSocket 模型修改
@@ -44,3 +44,13 @@ metadata:
 2. 用 `py agent_socket.py methodcheck 质量判定 --file 候选.simtalk --uuid $methodId` 检查，省略文件则检查现状。要求 `valid=true`。仅支持 SimTalk 2.0 和常见单行签名。原生解析不能保证对象路径、类型和业务效果正确。
 3. 按原版本写入 `py agent_socket.py methodset 质量判定 --file 候选.simtalk --uuid $methodId --revision $revision`。恢复继承用 `--inherit` 替换文件选项。客户端将临时 UTF-8 文件放到密钥同目录，必须与工作模型同目录。回读方法与继承状态。冲突先检查新正文。
 4. `py agent_socket.py controlinfo 检测设备 ExitCtrl` 检查已有绑定。仅绑定同层普通无参、无返回值方法至 EntranceCtrl 或 ExitCtrl。空槽可用 `py agent_socket.py bind 检测设备 ExitCtrl 质量判定 --uuid $stationId --method-uuid $methodId --expected none`。替换时必须明确授权并传原方法 UUID。解除示例为 `py agent_socket.py unbind 检测设备 ExitCtrl --uuid $stationId --expected $methodId`。加 `--inherit` 恢复继承。核对绑定和实际流向，分开报告语法检查与运行验证。
+
+## DataTable 批量写入
+
+先 tableinfo 确认范围、类型、是否只读和继承关系。按列、行顺序使用 1 起点。支持 string、integer、real、time（秒）、boolean，null 清除对应值。结构编辑限制在无行索引和公式的简单表。写前备份，并核对实际表 UUID，类内操作还需 `--frame` 与 `--frame-uuid`。
+
+- `py agent_socket.py tableformat 检验标准 --file 列定义.json --uuid $tableId` 只用于无数据行的表。文件是包含 name、type 的对象数组，列名非空且唯一。
+- `py agent_socket.py tablewrite 检验标准 1 1 --file 数据.json --uuid $tableId --match $digest`。此处文件为矩形二维数组。digest 取自相同矩形的 tableread。单次最多 512 格且受帧长限制。
+- `py agent_socket.py tableappend 检验标准 --file 数据.json --uuid $tableId --expected-height 4`。将 4 替换为当前行数，追加完整行。
+- `py agent_socket.py tableinsert 检验标准 row 2 --uuid $tableId` 插入。列插入须加 `--column` 的 JSON 列定义。仅按用户明确目标用 `py agent_socket.py tabledelete 检验标准 column 2 --uuid $tableId` 删除，或用 `py agent_socket.py tableclear 检验标准 1 2 2 1 --uuid $tableId` 清空矩形。
+- 对完整导出文件用 `py table_io.py import 新表 --uuid $tableId --file 检验标准.json` 先预览。核对后加 `--apply`，向非空同结构表追加另需 `--append`。多帧失败可能已写入部分数据，先回读再决定下一步。

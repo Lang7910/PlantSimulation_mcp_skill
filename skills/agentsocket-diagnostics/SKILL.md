@@ -2,7 +2,7 @@
 name: agentsocket-diagnostics
 description: 诊断 Siemens Plant Simulation AgentSocket 连不上、权限拒绝、UUID 冲突、命令缺失、SimTalk 报错、弹窗阻塞和写入超时。用于确定一次操作是否生效、哪些错误能在线感知以及如何安全恢复。
 metadata:
-  agentsocket-version: "1.5"
+  agentsocket-version: "1.6"
 ---
 
 # AgentSocket 故障诊断

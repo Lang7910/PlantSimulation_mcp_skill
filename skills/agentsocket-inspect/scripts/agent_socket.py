@@ -13,7 +13,7 @@ import sys
 from typing import Any
 
 DEFAULT_KEY = Path(__file__).resolve().with_name(".agentsocket.key")
-COMPONENT_VERSION = "1.5"
+COMPONENT_VERSION = "1.6"
 MAX_FRAME = 16384
 MAX_REPLY = 4 * 65536 + 1
 CATALOG = {
@@ -164,6 +164,54 @@ def target_options(parser: argparse.ArgumentParser, *, write: bool = False) -> N
     parser.add_argument("--frame-uuid", dest="frameUuid", default=argparse.SUPPRESS)
 
 
+def axis_arg(value: str) -> str | int:
+    try:
+        return int(value)
+    except ValueError:
+        return value
+
+
+def table_commands(cmds) -> None:
+    actions = {
+        "tableinfo": "表格维度、索引、列名和列类型",
+        "tableread": "按起始列、行、宽度和高度读取矩形区域",
+        "tableformat": "对无数据行的表设置列名和标量类型",
+        "tablewrite": "从指定列、行开始写入二维数组",
+        "tableappend": "在表末按整行追加二维数组",
+        "tableclear": "清除指定矩形的内容，保留列定义",
+        "tableinsert": "插入一行或一列",
+        "tabledelete": "删除指定行或列",
+    }
+    for name, description in actions.items():
+        sub = cmds.add_parser(name, help=description, description=description)
+        sub.add_argument("path")
+        target_options(sub, write=name not in ("tableinfo", "tableread"))
+        sub.add_argument("--expected-height", dest="expectedHeight", type=int, default=argparse.SUPPRESS)
+        sub.add_argument("--expected-width", dest="expectedWidth", type=int, default=argparse.SUPPRESS)
+        if name == "tableinfo":
+            sub.add_argument("--offset", type=int, default=0)
+            sub.add_argument("--limit", type=int, default=50)
+        if name in ("tableread", "tablewrite", "tableclear"):
+            sub.add_argument("col", type=axis_arg, help="列号或已有的文字列索引")
+            sub.add_argument("row", type=axis_arg, help="行号或已有的文字行索引")
+        if name in ("tableread", "tableclear"):
+            sub.add_argument("width", type=int)
+            sub.add_argument("height", type=int)
+        if name in ("tablewrite", "tableappend", "tableclear"):
+            sub.add_argument("--match", default=argparse.SUPPRESS, help="原范围的 tableread.digest")
+        if name in ("tableformat", "tablewrite", "tableappend"):
+            key = "columns" if name == "tableformat" else "rows"
+            data = sub.add_mutually_exclusive_group(required=True)
+            data.add_argument("--" + key, type=json.loads)
+            data.add_argument("--file", type=Path, help="UTF-8 JSON 数组文件")
+        if name in ("tableinsert", "tabledelete"):
+            sub.add_argument("axis", choices=("row", "column"))
+            sub.add_argument("position", type=int)
+            if name == "tableinsert":
+                sub.add_argument("--column", type=json.loads, default=argparse.SUPPRESS,
+                                 help="新增列的 name、type 定义对象")
+
+
 def method_commands(cmds) -> None:
     actions = {
         "methodinfo": "读取未加密 Method 的源码、继承状态及版本摘要",
@@ -216,6 +264,7 @@ def arguments() -> argparse.Namespace:
     errors = cmds.add_parser("errors", help="读取最近的请求失败记录，按序号升序返回")
     errors.add_argument("--after", type=int, default=0, help="仅返回序号大于该值的记录")
     method_commands(cmds)
+    table_commands(cmds)
     ls = cmds.add_parser("list", help="列举子对象，每页最多 50 个")
     ls.add_argument("path", nargs="?", default=".")
     ls.add_argument("--offset", type=int, default=0)
@@ -352,6 +401,12 @@ def main() -> int:
                 raise ValueError("请指定尚不存在的 .simtalk 文件")
             if source_file is not None and source_file.name.lower() == ".agentsocket.key":
                 raise ValueError("不能把密钥文件当作方法源码")
+            if source_file is not None and op in ("tableformat", "tablewrite", "tableappend"):
+                key = "columns" if op == "tableformat" else "rows"
+                opts[key] = json.loads(source_file.read_text(encoding="utf-8-sig"))
+                if not isinstance(opts[key], list):
+                    raise ValueError("文件内容须为 JSON 数组")
+                source_file = None
             with AgentSocket(port, key_file, timeout) as client:
                 fetch = client.query_all if opts.pop("all", False) else client.request
                 if source_file is not None:

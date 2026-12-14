@@ -2,7 +2,7 @@
 name: agentsocket-library
 description: 使用 Plant Simulation AgentSocket 浏览 Class Library、创建受管文件夹和派生类、在 Frame 类内建模与连线、把自定义类实例化到模型并验证继承。用于组件复用、类与实例影响范围判断。
 metadata:
-  agentsocket-version: "1.5"
+  agentsocket-version: "1.6"
 ---
 
 # AgentSocket 类库与实例

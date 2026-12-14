@@ -2,7 +2,7 @@
 name: agentsocket-inspect
 description: 通过 Siemens Plant Simulation 的 AgentSocket 本机接口连接用户已打开的模型，查看实时状态、在制品、对象属性、方法签名、控制绑定和继承来源，或导出成员浏览表。适用于在线查询和接口能力识别。仅分析已保存的 PSFM 时用 flowsimulation-core。
 metadata:
-  agentsocket-version: "1.5"
+  agentsocket-version: "1.6"
 ---
 
 # AgentSocket 实时查询
@@ -36,3 +36,9 @@ metadata:
 - 目录里有名字不代表可取值。控制槽只读绑定，方法只读签名，不能通过动态求值探测可执行成员。按 `readable` 和实际回包判断，保留零、false、空引用与失败的区别。
 - 扩展查询可加 `--uuid` 固定对象身份，查受管 Frame 类内对象可加 `--frame .工艺库.质检单元 --frame-uuid $frameId` 并使用类内相对路径。需要跨页时从零开始用 `--all`，或按 `next` 翻页。多页可能跨越不同仿真时刻。按名查分布及继承是单条查询。
 - 需要可检索的离线表时，先确认有 `members`、`getall`、`inheritance`，再用 `py browse_members.py 加工A --trace --out 加工A本次.html`。技能内的导出脚本同样支持 `--key-file`。选择新文件名，说明采集来源和时刻。HTML 可能包含方法源码，按项目要求保管。
+
+## DataTable 范围与导出
+
+确认已开放 `tableinfo`、`tableread`。用 `py agent_socket.py tableinfo 检验标准 --offset 0` 查宽高、列索引、继承和类型，按 next 翻页。列标题也可构成宽度，数据行可能为零。用 `py agent_socket.py tableread 检验标准 1 1 2 5` 从第 1 列第 1 行取 2 列 5 行。空格是 null，需与 0、false 和空字符串区分。公式格会拒绝读取。可用 `--frame` 和 `--frame-uuid` 检查类表。
+
+需要完整标量数据时，用[表格交换工具](scripts/table_io.py)执行 `py table_io.py export 检验标准 --out 检验标准.json`，选择新的本机文件，保留列类型和空格。通过 `--key-file` 传模型目录密钥文件路径。多页读取期间若仿真运行，数据可能跨时刻。
