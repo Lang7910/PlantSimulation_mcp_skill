@@ -1,0 +1,3 @@
+interface:
+  display_name: "AgentSocket · 实时查询"
+  short_description: "连接本机 Plant Simulation，读取对象、属性、成员列表和继承来源"

@@ -1,0 +1,27 @@
+---
+name: agentsocket-release
+description: 维护或升级 Plant Simulation AgentSocket 组件、客户端和 AgentSocket 技能组。在新增命令、变更权限、打包发布、核对客户端与 SimTalk 能力或同步技能版本时使用。
+metadata:
+  agentsocket-version: "1.4"
+---
+
+# AgentSocket 版本维护
+
+维护同一组稳定的技能名。一次发布同步下列两处源码，分别检查组件行为和技能说明。只有技能文档或同步工具变化时，执行技能仓库校验即可。
+
+## 组件项目
+
+- 读项目规则、README、交接和变更记录。若涉及当前模型，先 `py agent_socket.py status`，核对 `root`、`rootUuid`、`bridge`、`mode`、`canEdit`、`running`、`extensions`。本机在线能力与开发版本分别记录。用户管理菜单、Socket 和保存，不能借升级接管其窗口。
+- 在 `simtalk/` 维护模块，核对 ASDispatch 的操作分支、权限和 `status.extensions`，同步客户端参数、错误返回及测试。读操作不能执行用户方法、抽取分布样本或扩大写权限。变更写能力时覆盖只读、运行中、UUID 冲突、越界和写后回读。
+- 组件有变化时，在项目中创建空输出目录，执行 `.\build.ps1 -OutputDirectory $out` 和 `.\tests\run.ps1 -ModelDirectory $out`，核对隔离测试结果、全新组件和单方法升级路径。保留输入快照与旧版交付件。密钥留在本机，不能随组件和技能分发。
+- 若该版提供单方法升级包，已有模型使用构建输出的完整 `ASDispatch-standalone.simtalk` 替换类库 `.AgentSocket.AgentSocket.ASDispatch` 正文。模块源码依赖配套方法。用户应用后重新查 `extensions`，仅对已部署操作做验证。新项目可用发布的 `AgentSocket.psobj`。
+- 更新 README 顶部的 `## vX.Y` 或 `## vX.Y.Z` 版本标题、变更记录与交接，注明实际测试范围和旧版退路。
+
+## 技能仓库
+
+以 PlantSimulation_mcp_skill 仓库根为工作目录，`$source` 指向可信 AgentSocket 项目根。用仓库中的 [同步工具](scripts/sync_skills.py)，不要改用户已安装的个人副本。
+
+1. 先运行 `py skills/agentsocket-release/scripts/sync_skills.py --source $source --check`。此操作只检查本地文件，不连接模型。新增、删除或改变读写性质的命令要先核对协议和权限，调整脚本的 `GROUPS`。保留历史首次提供版本，不能仅按当前协议号推断支持范围。
+2. 按变更更新对应正文、参数示例和测试。`agentsocket-inspect` 负责连接和实时查询，`agentsocket-modeling` 负责模型写入，`agentsocket-library` 负责派生、类内建模与实例化，`agentsocket-diagnostics` 负责错误与恢复。只记录已实现能力。相同命令的语义、权限及回包结构变化也要复核。
+3. 检查两份客户端源码可分发后，运行 `py skills/agentsocket-release/scripts/sync_skills.py --source $source --update`。它刷新五份版本元数据、命令对照表及 `agent_socket.py`、`browse_members.py`，保留手写正文。审阅差异，再运行 `--check`。
+4. 运行 `py -m pytest -q` 及技能验证器，核对命令示例能被客户端解析。按变更场景验证真实返回或隔离测试，包括旧版缺少扩展时的处理。报告源码版本、在线能力、验证情况与待升级项。技能仓库更新不会替换已打开的模型或已安装的技能。

@@ -3,6 +3,7 @@ Bodyside/
 test/
 test.spp
 *.spp
+.agentsocket.key
 __pycache__/
 *.py[cod]
 .pytest_cache/

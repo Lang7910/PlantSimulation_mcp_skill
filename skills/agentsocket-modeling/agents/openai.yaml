@@ -1,0 +1,3 @@
+interface:
+  display_name: "AgentSocket · 模型修改"
+  short_description: "在授权范围内通过 AgentSocket 创建、连接和修改模型实例并回读验证"

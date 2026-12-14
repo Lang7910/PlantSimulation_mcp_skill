@@ -1,0 +1,3 @@
+interface:
+  display_name: "AgentSocket · 故障诊断"
+  short_description: "诊断 AgentSocket 连接和写入异常，核实仿真报错及弹窗的证据"

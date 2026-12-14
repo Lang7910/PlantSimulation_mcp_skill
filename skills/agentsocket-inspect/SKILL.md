@@ -1,0 +1,36 @@
+---
+name: agentsocket-inspect
+description: 通过 Siemens Plant Simulation 的 AgentSocket 本机接口连接用户已打开的模型，查看实时状态、在制品、对象属性、方法签名、控制绑定和继承来源，或导出成员浏览表。适用于在线查询和接口能力识别。仅分析已保存的 PSFM 时用 flowsimulation-core。
+metadata:
+  agentsocket-version: "1.4"
+---
+
+# AgentSocket 实时查询
+
+## 先确认连接的模型
+
+1. 优先用工作项目里的 `agent_socket.py`，第一条在线请求是 `py agent_socket.py status`。若项目没有客户端，用本技能的 [客户端](scripts/agent_socket.py) 和 [浏览表工具](scripts/browse_members.py)。两者仅需 Python 3.10+ 标准库。下文示例均在项目目录执行。
+2. 核对 `ok`、`root`、`rootUuid`、`bridge`、`mode`、`canEdit`、`running`、`simTime` 和 `extensions`。另存副本可能保留相同 UUID，必要时用特征对象核实。用户控制实例 Socket 和下拉菜单，查询保持现有模式。连接失败要说明未取得实时数据，另列快照的来源和时间。
+3. 以在线 `extensions` 逐项判断扩展能力。协议号 `1`、客户端版本和模型文件名都不能证明某个命令已部署。见[命令与版本对照](references/capabilities.md)。旧组件可先用 `list`、`inspect` 和开放的单项 `get`，不要因某个命令缺失就把字段当成空值。
+
+客户端只连接本机，默认端口 30012。密钥默认从脚本同目录读取。使用技能内的客户端时，把 `$client` 设为该脚本的完整路径，在模型目录运行 `py $client --key-file .\.agentsocket.key status`，并对后续命令保留同一参数。只传路径，不展示、复制或随模型分发密钥。不接管窗口，不写 PSFM。
+
+## 选择查询
+
+以下名字均为示例，先按实际模型替换。`.` 是 AgentSocket 实例的外层 Frame。用真实子节点路径，不进入接口自身。
+
+| 目标 | 命令 |
+| --- | --- |
+| 逐层找对象和连接线 | `py agent_socket.py list . --offset 0`，若 `next < total` 则用返回的 `next` 继续。Connector 看 `from`、`to` |
+| 了解对象 | `py agent_socket.py inspect 加工A`，看 `object.uuid`、`fields`、`state`、`custom` |
+| 当前时钟或在制品 | `py agent_socket.py get EventController SimTime`、`py agent_socket.py get 加工A NumMU` |
+| 表格单元或普通未加密 Method 的正文 | `py agent_socket.py cell 检验标准 1 2`（列、行从 1 起）、`py agent_socket.py get 工艺计算 Program` |
+| 全部成员与可读值 | `py agent_socket.py members 加工A --all`、`py agent_socket.py getall 加工A --all`，按名称关联，分别报告条目数、读到的值和失败项 |
+| 分类查看 | `py agent_socket.py attributes 加工A --all`、`py agent_socket.py methods 加工A --all`、`py agent_socket.py controls 加工A --all`、`py agent_socket.py custom 加工A --all` |
+| 一次查几个值 | `py agent_socket.py getmany 加工A ProcTime EnergyCurrentState EntranceCtrl`，每次 1 到 50 项，逐项检查 `ok`、`error` 和 `value` |
+| 值从哪一层继承 | `py agent_socket.py inheritance 质检单元1.检测设备 ProcTime`，核对 `chain`、`source`、`sourceUuid` |
+| 分布及参数 | `py agent_socket.py distribution 加工A ProcTime`，不抽样。省略字段名可分页列出分布 |
+
+- 目录里有名字不代表可取值。控制槽只读绑定，方法只读签名，不能通过动态求值探测可执行成员。按 `readable` 和实际回包判断，保留零、false、空引用与失败的区别。
+- 扩展查询可加 `--uuid` 固定对象身份，查受管 Frame 类内对象可加 `--frame .工艺库.质检单元 --frame-uuid $frameId` 并使用类内相对路径。需要跨页时从零开始用 `--all`，或按 `next` 翻页。多页可能跨越不同仿真时刻。按名查分布及继承是单条查询。
+- 需要可检索的离线表时，先确认有 `members`、`getall`、`inheritance`，再用 `py browse_members.py 加工A --trace --out 加工A本次.html`。技能内的导出脚本同样支持 `--key-file`。选择新文件名，说明采集来源和时刻。HTML 可能包含方法源码，按项目要求保管。

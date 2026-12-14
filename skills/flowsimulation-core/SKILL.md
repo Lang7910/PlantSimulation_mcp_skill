@@ -16,18 +16,23 @@ Shared rules for agent work on Plant Simulation projects. Read this first, then 
 | Input-data audit, process flow, station granularity, naming, object abstraction | `logistics-process-modeling` |
 | TA/availability, cycle-time, safety-zone, input or theoretical-capacity workbooks | `ta-workbook-filler` |
 | "Can it be modeled this way", "why did this result happen", experiment comparison | `critical-logic-review` |
+| Connect to an AgentSocket model, inspect live values, members or inheritance | `agentsocket-inspect` |
+| Create, edit, connect or delete model instances via AgentSocket | `agentsocket-modeling` |
+| Create managed library classes, edit a Frame class or instantiate it | `agentsocket-library` |
+| AgentSocket errors, ambiguous writes, simulation faults or possible dialogs | `agentsocket-diagnostics` |
+| Release AgentSocket or synchronize its skills and clients | `agentsocket-release` |
 
 Several can apply at once. A request such as "add a repair loop" is a model change (`model-change-management`), will produce SimTalk (`simtalk-engineering`), and may need flow abstraction (`logistics-process-modeling`).
 
 ## Collaboration Model
 
-The model has exactly one writer: the user's open Plant Simulation window.
+The user's Plant Simulation session owns the working model. Use the project's collaboration mode.
 
 - Saved snapshots (`.psfm`, one text/YAML file per object) are **read-only** for the agent. If the agent edits a snapshot, the user's next save overwrites it, or the user must reopen the model to see it. Neither is acceptable.
-- Deliver every model change in chat as: object path, exact insertion or replacement point, complete paste-ready code, change class (see `model-change-management`), and how to verify it.
-- The user pastes, compiles, runs, and saves. After the save, read the new snapshot and confirm that what landed matches what was intended.
+- For projects using AgentSocket, first check `py agent_socket.py status` and verify the intended instance, permissions and available extensions. Use only authorized operations. Read back changes by UUID and report what changed in memory. The user controls the menu, simulation and save.
+- For manual edits and unsupported operations, deliver the object path, exact insertion or replacement point, paste-ready code, change class (see `model-change-management`) and verification steps. The user applies, compiles, runs and saves. Check the next saved snapshot when available.
 - For models that must stay in an older version (for example 16.x `.spp`), the user saves a `.psfm` copy from a newer version for the agent to read and keeps editing the original. Treat the copy as possibly stale; ask which copy is current when several exist.
-- Do not use COM/MCP tools to drive the user's open model window unless the user explicitly asks. Prefer the saved snapshot as evidence.
+- Do not use COM/MCP tools to drive the user's open model window unless the user explicitly asks. Distinguish live responses from saved data. Report a failed connection before using any snapshot as historical evidence.
 - Follow the project `AGENTS.md`; project rules override this skill.
 
 ## Reading a `.psfm` Snapshot

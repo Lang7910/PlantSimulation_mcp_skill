@@ -61,6 +61,20 @@ Current skills:
 - `ta-workbook-filler`: workbook filling and audit workflows for TA/capacity inputs.
 - `critical-logic-review`: critical review of modeling logic, assumptions, and results.
 
+### AgentSocket skills
+
+These skills use the local AgentSocket component in a Plant Simulation model. The Python client needs only Python 3.10+ and the project's local key file. The user controls the instance Socket, editing mode and save. Check live capabilities with `status` before choosing a command.
+
+| Skill | Use |
+| --- | --- |
+| [agentsocket-inspect](skills/agentsocket-inspect/SKILL.md) | Connect, inspect values and inheritance, export a member table. Includes the client and exporter. |
+| [agentsocket-modeling](skills/agentsocket-modeling/SKILL.md) | Edit model instances, connections, custom members and table cells. |
+| [agentsocket-library](skills/agentsocket-library/SKILL.md) | Build managed library classes and place their instances. |
+| [agentsocket-diagnostics](skills/agentsocket-diagnostics/SKILL.md) | Diagnose connection errors, uncertain writes and simulation faults. |
+| [agentsocket-release](skills/agentsocket-release/SKILL.md) | Check and synchronize skills with a local AgentSocket source tree. |
+
+For release checks, run `py skills/agentsocket-release/scripts/sync_skills.py --source "$source" --check` from the repository root with `$source` set to the component project directory. See the [command matrix](skills/agentsocket-inspect/references/capabilities.md) for version coverage.
+
 ## Project Assets
 
 Open Codex, Claude Code, or another agent in your logistics project directory. The MCP tools can use explicit model paths supplied by the agent or user; no required project environment variable is needed.

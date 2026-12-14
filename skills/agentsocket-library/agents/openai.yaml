@@ -1,0 +1,3 @@
+interface:
+  display_name: "AgentSocket · 类库与实例"
+  short_description: "通过 AgentSocket 创建受管类库、构建 Frame 类并验证实例继承"
