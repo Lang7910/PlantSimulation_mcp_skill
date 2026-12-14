@@ -49,6 +49,7 @@ Rules:
 - One delivery changes one mechanism. Do not bundle a refactor with a behavior change.
 - Do Class A cleanups before Class B changes in the same area, so the B diff is readable.
 - Never describe a Class B change as "no effect" without a baseline comparison.
+- For paired Class B runs on saved copies, use `plantsim-com`. Match the initial conditions, variant, warm-up and measurement window. Verify the final clock and exclude incomplete runs from the comparison. Use `agentsocket-modeling` when the task requires an authorized run in the open model.
 
 ## Delivering a Change
 

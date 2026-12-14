@@ -1,0 +1,4 @@
+interface:
+  display_name: "Plant Simulation · 独立 COM 任务"
+  short_description: "用 Python 在独立模型副本中导出 PSFM、验证修改和对比仿真结果"
+  default_prompt: "请使用 $plantsim-com 从我指定的 SPP 副本导出可读的 PSFM，验证目标对象并核对源文件未变。"

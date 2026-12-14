@@ -2,6 +2,8 @@
 
 在同一台电脑上使用 Plant Simulation 2404 和 Python 3.10+。以下命令从仓库根目录运行。普通连接仅用 Python 标准库，可以把仓库留在固定位置，项目目录无需存放脚本。
 
+只需要从已保存的 SPP 导出 PSFM 或在副本上跑实验时，直接使用 [plantsim-com](skills/plantsim-com/SKILL.md) 和装有 `pywin32` 的 Python。可以单独复制 `skills/plantsim-com` 到 Agent 的技能目录。此工作流无需下方的类库、密钥和 MCP 配置，也无法读取工作窗口中尚未保存的修改。
+
 ## 第一次接入
 
 1. 先把工作模型另存为本机固定路径的 `.spp`。在类库根节点 Basis 通过 **Load Object** 导入 [AgentSocket.psobj](components/AgentSocket.psobj)，确认得到 `.AgentSocket.AgentSocket`。已有同名类的模型应先备份、核对版本和升级方式，避免覆盖原类。

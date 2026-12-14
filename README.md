@@ -4,6 +4,8 @@
 
 [新项目接入指南](QUICKSTART.md) · [下载类库](components/AgentSocket.psobj) · [命令与版本](skills/agentsocket-inspect/references/capabilities.md) · [项目模板](templates/project/README.md)
 
+只处理**已保存的模型副本**时，可直接用 [plantsim-com](skills/plantsim-com/SKILL.md) 指导 Agent 编写 Python，跳过下方的在线接入步骤。
+
 ## 从一个工作模型开始
 
 | 需要什么 | 做一次还是每次做 |
@@ -92,11 +94,23 @@ py .\setup_project.py $model --mcp-config
 | [agentsocket-modeling](skills/agentsocket-modeling/SKILL.md) | 实例、属性、方法、控制绑定、表格、实验与批次 |
 | [agentsocket-library](skills/agentsocket-library/SKILL.md) | 类库文件夹、派生类、Frame 内建模与实例化 |
 | [agentsocket-diagnostics](skills/agentsocket-diagnostics/SKILL.md) | 请求失败、未知结果、运行故障与弹窗线索 |
+| [plantsim-com](skills/plantsim-com/SKILL.md) | 独立 SPP 副本、PSFM 导出、后台试验与结果对比 |
 | [agentsocket-release](skills/agentsocket-release/SKILL.md) | 组件发布、客户端与技能同步，适合维护者 |
 
 业务建模可按需配合 [变更管理](skills/model-change-management/SKILL.md)、[SimTalk](skills/simtalk-engineering/SKILL.md)、[物流流程](skills/logistics-process-modeling/SKILL.md)、[逻辑复核](skills/critical-logic-review/SKILL.md) 和 [TA 工作簿](skills/ta-workbook-filler/SKILL.md)。
 
 项目模型、快照、图纸、输入文件与日志留在项目目录。`.psfm` 仅作已保存的只读证据。客户端只连 127.0.0.1，模型服务端可能监听多张网卡。仅在可信本机使用，不开放外网端口，不共享密钥。
+
+## 用 Python 处理独立模型副本
+
+准备可用的 Plant Simulation 许可、对应版本的 COM 注册和装有 `pywin32` 的 Python。Agent 读取 [plantsim-com](skills/plantsim-com/SKILL.md)，根据目标模型的对象路径、参数和统计口径编写临时脚本。无需导入 AgentSocket 类库，也无需运行 MCP。已有可用的 PSFM 时可直接只读检索。
+
+可以这样交代任务。
+
+- “把这份 16.x 的 SPP 复制一份，用 2404 导出 PSFM，检查模型目录和指定方法，保留原文件。”
+- “用已保存的模型副本，把工位加工时间从 5 秒改到 8 秒。每个变体各跑一对基线和改动方案，比较出口产量和在制品，给我 CSV。”
+
+独立进程只看到已保存的输入，修改留在副本。临时脚本示例和验证步骤见 [Python 与 2404](skills/plantsim-com/references/python-2404.md)。
 
 ## 原 COM 项目的迁移
 
