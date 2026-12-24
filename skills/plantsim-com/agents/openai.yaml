@@ -1,4 +1,4 @@
 interface:
-  display_name: "Plant Simulation · Isolated COM"
-  short_description: "Export PSFM snapshots and run paired tests on saved copies"
-  default_prompt: "Use $plantsim-com to export a readable PSFM from a copy of my saved SPP and verify the source file is unchanged."
+  display_name: "Plant Simulation · COM"
+  short_description: "Build models in a visible window, export PSFM and run paired tests"
+  default_prompt: "Use $plantsim-com to open a copy of my saved SPP in a visible window and build the change step by step."

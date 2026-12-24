@@ -20,8 +20,8 @@ The full installation contains this entry skill and the eleven specialists below
 | Input-data audit, process flow, station granularity, naming, object abstraction | `logistics-process-modeling` |
 | TA/availability, cycle-time, safety-zone, input or theoretical-capacity workbooks | `ta-workbook-filler` |
 | "Can it be modeled this way", "why did this result happen", experiment comparison | `critical-logic-review` |
-| Export an older SPP to PSFM, test a saved copy or run paired experiments in separate Plant Simulation processes | `plantsim-com` |
-| Set up an AgentSocket project, connect through Python or MCP, inspect live values, members or inheritance | `agentsocket-inspect` |
+| Build a new model, change a saved copy in a window the user can watch, export an older SPP to PSFM or run paired experiments | `plantsim-com` |
+| Set up an AgentSocket project, connect to a window the user opened, inspect live values, members or inheritance | `agentsocket-inspect` |
 | Create, edit, connect or delete live instances, check or update Method source and bind controls via AgentSocket | `agentsocket-modeling` |
 | Create managed library classes, edit a Frame class or instantiate it | `agentsocket-library` |
 | AgentSocket errors, ambiguous writes, simulation faults or possible dialogs | `agentsocket-diagnostics` |
@@ -31,12 +31,12 @@ Several can apply at once. A request such as "add a repair loop" is a model chan
 
 ## Collaboration Model
 
-The user's Plant Simulation session owns the working model. For live collaboration, prefer AgentSocket. Use the bundled Python client or the AgentSocket MCP tools. Both communicate with the same instance through the same local socket. Skills explain the workflow and are optional for direct Python use.
+The user's Plant Simulation session owns the working model. Choose the connection by who opened the window. To build a new model, or to change one that can be saved first, prefer `plantsim-com`. It opens a copy in a visible window that the user can watch and edit. Use AgentSocket for a window the user opened themselves when its unsaved state matters. Use the bundled Python client or the AgentSocket MCP tools. Both communicate with the same instance through the same local socket. Skills explain the workflow and are optional for direct Python use.
 
 - For a live session, start with `ps_status` or the appropriate client's `status` command. For a new project follow `agentsocket-inspect`. A project can point to a shared installation. Only the model and its local credential need to live in the model folder.
 - Check the root path, root UUID, bridge, current mode, running state and advertised extensions. For v2 also check the file identity. When using MCP, select the saved model with `--model`. Use `ps_help` for the parameter names and `ps_query` for reads. Supply `root_uuid` and the available `model_id` to `ps_edit` for authorized changes. Consult the matching skill before writing.
 - Read the current value and target UUID. Recheck the object after writing. Report changes in memory separately from the last saved version. The user controls the menu, the Socket and saving. Start, pause or reset a simulation only with specific authorization. An uncertain response calls for verification before further writes.
-- For independent work on saved copies, use `plantsim-com` to write task-specific Python with pywin32. The legacy COM MCP backend remains available for clients that explicitly request it. Never switch to COM to work around a missing extension, failed connection or read-only menu.
+- For work on saved copies, `plantsim-com` covers both the shared window and unattended Python runs. Results stay in new files until the user adopts them. The legacy COM MCP backend remains available for clients that explicitly request it. Never switch to COM to work around a missing extension, failed connection or read-only menu.
 - Saved snapshots (`.psfm`, one text/YAML file per object) are **read-only** for the agent. If the agent edits a snapshot, the user's next save overwrites it, or the user must reopen the model to see it. Neither is acceptable.
 - When the project permits live Method work, first use `methodinfo` to capture current source and revision. Where available, check the candidate with `methodcheck` before an authorized edit. Follow `simtalk-engineering` and `agentsocket-modeling` for exact preconditions, readback and independent behavioral verification.
 - For manual edits and unsupported operations, deliver the object path, exact insertion or replacement point, paste-ready code, change class (see `model-change-management`) and verification steps. The user applies, compiles, runs and saves. Check the next saved snapshot when available.

@@ -1,4 +1,6 @@
-# Python COM examples for Plant Simulation 2404
+# Background runs with Plant Simulation 2404
+
+Use these examples for unattended work on copies. For a window the user can watch, see [the shared window guide](shared-window.md).
 
 Combine the first block with the blocks needed for the task in a temporary Python script. Use Python 3.10+ with `pywin32`. Install it in the project environment with `python -m pip install pywin32` if needed. Tested on Windows with Python 3.12 and Plant Simulation 2404. For other releases confirm COM registration and local help, especially process ownership and export methods.
 
@@ -43,6 +45,7 @@ def isolated(source: Path, run_dir: Path):
         raise RuntimeError("Cannot verify process ownership. Skipping LoadModel and Quit.")
     try:
         ps.SetNoMessageBox(1)
+        ps.SetStopSimulationOnError(True)  # Otherwise HasSimulationError can stay false after a Method fails.
         ps.SetVisible(False)
         ps.LoadModel(str(work))
         opened = Path(ps.ExecuteSimTalk("-> string;return modelFile"))

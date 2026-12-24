@@ -1,36 +1,41 @@
 ---
 name: plantsim-com
-description: Drive a separate Siemens Plant Simulation COM process on Windows using Python and pywin32. Use for saved SPP copies, PSFM exports from older models, background experiments, paired Class B comparisons and results exports. Use AgentSocket for the user's open session and unsaved state.
+description: Build, edit, run and test Siemens Plant Simulation models from Python through COM on Windows. Use to create a model from scratch, let the user watch it being built in a visible window, change a saved SPP copy, export PSFM from older models, run background experiments, compare Class B changes and export results. Use AgentSocket only for a window the user opened themselves and its unsaved state.
 ---
 
-# Work on isolated model copies with Python
+# Work on Plant Simulation models through COM
 
-## Select the model and workflow
+COM starts its own Plant Simulation process. It cannot attach to a window the user opened. `ExecuteSimTalk` runs any SimTalk, so an agent can create objects, connect them, write Methods, fill tables and run the simulation.
+
+## Choose a workflow
 
 | User goal | Workflow |
 | --- | --- |
-| Read a recent edit, change the current model or check live inventory | Verify the open model with `agentsocket-inspect` and use `agentsocket-modeling` for authorized changes. |
-| Understand saved structure and methods when a current PSFM exists | Search the snapshot read-only using `flowsimulation-core`. |
-| Export an older SPP, test changes on a copy, run experiments or collect statistics | Write a task-specific Python script using this skill. |
+| Build a model, change one step by step, or watch the work | Shared window. Use `scripts/plantsim_session.py` and read [the shared window guide](references/shared-window.md). |
+| Export PSFM, run experiments, collect statistics | Background run. Write a task-specific script from [the background examples](references/python-2404.md). |
+| Understand saved structure when a current PSFM exists | Search the snapshot read-only using `flowsimulation-core`. |
+| Read or change a window the user already has open | Ask the user to save, then work on a copy here. If the unsaved state itself matters, use `agentsocket-inspect`. |
 
-COM here works on saved files. To include unsaved edits, explain the difference and obtain a saved copy containing them. Never switch to COM to bypass a failed connection, read-only menu or missing permission.
+## Rules for both workflows
 
-## Run a task
+1. **Pin the version.** Use a versioned ProgID such as `Tecnomatix.PlantSimulation.RemoteControl.24.4`. Without a version, Windows starts the newest registration. A model saved by a newer release may not open in the user's release. Never fall back to another version when a start fails.
+2. **Own the process.** Use `DispatchEx`, confirm that its PID is new, and close only that PID. Never close processes by name.
+3. **Work on copies.** Record the source path and SHA-256. Save results to a new file and check that the source hash is unchanged. Use trusted models. Before loading, look for external writes, PLCs, databases, automatic Socket startup and relative paths. A copied file does not isolate these. Preserve trust settings.
+4. **Make errors visible.** Call `SetStopSimulationOnError(True)` before a run. Without it, 2404 stops at a failing Method while `HasSimulationError()` stays false. `OpenConsoleLogFile` records the Method path and line.
+5. **Judge a run by its clock.** Compare `SimTime` with the requested end, together with the error state and the business metrics.
+6. **Save before `Quit()`.** `Quit()` discards unsaved changes without asking.
 
-1. Identify the source SPP, required version, deliverables and whether a run is requested. Record path, timestamp and SHA-256. Use trusted models. Check opening and initialization for external writes, PLCs, databases, automatic Socket startup and relative dependencies. Copies alone cannot isolate external effects. Keep credentials local, preserve trust settings and avoid production systems.
-2. Use an installed, licensed version and Python with `pywin32`. Confirm the versioned ProgID on multi-version machines. Write only the code needed for this task. This workflow requires no AgentSocket class, MCP service or `ps_mcp` installation. See the [tested 2404 examples](references/python-2404.md).
-3. Create a fresh folder and copy per trial. Use `DispatchEx` and verify a new PID before loading or closing anything. Read `modelFile` to verify the working copy. Stop and preserve diagnostics if the version, license or ownership is uncertain. Never close another instance.
-4. Export and inspection usually require no reset or run. Save a new model only when requested and reopen it to verify. Use `finally` to quit only the owned process. Recheck the source hash and report changes to the source, failures and unverified steps.
+Follow `model-change-management` to scope changes and `simtalk-engineering` for code. A project `AGENTS.md` that forbids COM or live access takes precedence.
 
 ## Export a readable snapshot
 
-Open a copy in a compatible version. Use `saveFolderModel` with a fresh destination. Verify `$ModelInfo.yaml`, object YAML and the required object paths. On 2404, `SaveModel` with a `.psfm` suffix can produce a single binary file. Preserve the older SPP, record the actual export version and treat the snapshot as read-only. A successful conversion cannot establish equal simulation results across versions.
+Open a copy in a compatible version. Call `saveFolderModel` with a fresh destination, then verify `$ModelInfo.yaml`, object YAML and the required object paths. On 2404, `SaveModel` with a `.psfm` suffix can produce a single binary file. Preserve the older SPP, record the export version and treat the snapshot as read-only. A successful conversion does not establish equal simulation results across versions.
 
 ## Compare changes that may affect results
 
-Use the Class B workflow in `model-change-management`. Define the baseline, one intended change and metric definitions first.
+Use the Class B workflow in `model-change-management`. Define the baseline, one intended change and the metrics first.
 
-- Start each case from the same saved baseline or document hashes and differences for two designated versions. Match root Frame, controller, inputs, initial state, warm-up and measurement window. A reset clears work in progress. Omit the reset example when resuming a frozen run.
-- Match random-number variants within each pair. Set and read back the variant after reset. Check for initialization overrides. Identical variants may consume random numbers differently when event order changes. Pair multiple variants when randomness matters and qualify any single-run conclusion.
-- Verify running state, errors, final clock and business metrics together. List timeouts, early stops, errors and missing results separately. Exclude incomplete cases from means. A verified zero count may be meaningful.
-- Deliver CSV and a summary of differences as needed. Include version, scenario, variant, parameters, duration, completion status, metric paths and units. Use project definitions for output, JPH, station statistics and inventory. Report verified differences and recommendations. Changes to copies stay separate from the working session.
+- Start each case from the same saved baseline, or document hashes and differences for two designated versions. Match root Frame, controller, inputs, initial state, warm-up and measurement window. A reset clears work in progress. Omit it when resuming a frozen run.
+- Match random-number variants within each pair. Set and read back the variant after reset, and check for initialization overrides. Identical variants may consume random numbers differently when event order changes. Pair several variants when randomness matters and qualify any single-run conclusion.
+- List timeouts, early stops, errors and missing results separately. Exclude incomplete cases from means. A verified zero count may be meaningful.
+- Deliver CSV and a summary of differences as needed. Include version, scenario, variant, parameters, duration, completion status, metric paths and units. Use project definitions for output, JPH, station statistics and inventory.

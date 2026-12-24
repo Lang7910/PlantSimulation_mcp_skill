@@ -4,7 +4,7 @@
 
 [新项目接入指南](QUICKSTART.md) · [2404 类库](components/AgentSocket.psobj) · [16.0 类库](components/ps16/AgentSocket.psobj) · [命令与版本](skills/agentsocket-inspect/references/capabilities.md) · [项目模板](templates/project/README.md)
 
-只处理**已保存的模型副本**时，可直接用 [plantsim-com](skills/plantsim-com/SKILL.md) 指导 Agent 编写 Python，跳过下方的在线接入步骤。
+**从零建模，或修改可以先保存的模型**时，直接用 [plantsim-com](skills/plantsim-com/SKILL.md)。Agent 通过 COM 打开一个可见窗口，边搭边让你看，无需下方的在线接入步骤。
 
 ## 从一个工作模型开始
 
@@ -94,7 +94,7 @@ py .\setup_project.py $model --mcp-config
 | [agentsocket-modeling](skills/agentsocket-modeling/SKILL.md) | 实例、属性、方法、控制绑定、表格、实验与批次 |
 | [agentsocket-library](skills/agentsocket-library/SKILL.md) | 类库文件夹、派生类、Frame 内建模与实例化 |
 | [agentsocket-diagnostics](skills/agentsocket-diagnostics/SKILL.md) | 请求失败、未知结果、运行故障与弹窗线索 |
-| [plantsim-com](skills/plantsim-com/SKILL.md) | 独立 SPP 副本、PSFM 导出、后台试验与结果对比 |
+| [plantsim-com](skills/plantsim-com/SKILL.md) | 可见窗口中逐步建模、PSFM 导出、后台试验与结果对比 |
 | [agentsocket-release](skills/agentsocket-release/SKILL.md) | 组件发布、客户端与技能同步，适合维护者 |
 
 业务建模可按需配合 [变更管理](skills/model-change-management/SKILL.md)、[SimTalk](skills/simtalk-engineering/SKILL.md)、[物流流程](skills/logistics-process-modeling/SKILL.md)、[逻辑复核](skills/critical-logic-review/SKILL.md) 和 [TA 工作簿](skills/ta-workbook-filler/SKILL.md)。
@@ -107,10 +107,13 @@ py .\setup_project.py $model --mcp-config
 
 可以这样交代任务。
 
+- “新建一个 2404 模型，打开窗口让我看着，搭一条两工位加缓存的线，跑一小时给我产量。”
 - “把这份 16.x 的 SPP 复制一份，用 2404 导出 PSFM，检查模型目录和指定方法，保留原文件。”
 - “用已保存的模型副本，把工位加工时间从 5 秒改到 8 秒。每个变体各跑一对基线和改动方案，比较出口产量和在制品，给我 CSV。”
 
-独立进程只看到已保存的输入，修改留在副本。临时脚本示例和验证步骤见 [Python 与 2404](skills/plantsim-com/references/python-2404.md)。
+独立进程只看到已保存的输入，修改留在副本。边看边改的用法见 [共享窗口](skills/plantsim-com/references/shared-window.md)，后台脚本示例见 [Python 与 2404](skills/plantsim-com/references/python-2404.md)。
+
+2404 新建模型时如果类库是空的，请在软件里打开 **Manage Class Library**，勾选对象后点 **Apply to New Models**，只需设置一次。
 
 ## 原 COM 项目的迁移
 

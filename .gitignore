@@ -2,6 +2,7 @@ docs/
 Bodyside/
 test/
 test.spp
+testmodel/
 *.spp
 .agentsocket.key
 .agentsocket-*.simtalk
