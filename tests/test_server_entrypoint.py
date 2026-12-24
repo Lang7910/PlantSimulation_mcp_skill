@@ -21,7 +21,7 @@ def test_main_runs_stdio_transport_and_logs_to_stderr(monkeypatch, capsys):
     assert calls == ["stdio"]
     assert captured.out == ""
     assert "Plant Simulation MCP Server" in captured.err
-    assert "agentsocket" in captured.err
+    assert "AgentSocket" in captured.err
 
 
 def test_main_handles_keyboard_interrupt_without_traceback(monkeypatch, capsys):
@@ -49,7 +49,7 @@ def test_doctor_checks_key_without_connecting_or_starting_stdio(monkeypatch, cap
     captured = capsys.readouterr()
     assert captured.err == ""
     assert "Plant Simulation MCP Doctor" in captured.out
-    assert "Python:" in captured.out and "Backend: agentsocket" in captured.out
+    assert "Python:" in captured.out and "AgentSocket client:" in captured.out
     assert "Key: ready" in captured.out
     assert "PLANTSIM_DOCS_DIR:" not in captured.out
     assert (tmp_path / ".agentsocket.key").read_text() not in captured.out
@@ -69,7 +69,7 @@ def test_probe_is_explicit_and_only_calls_status(tmp_path, monkeypatch, capsys):
     assert "model_mismatch" in capsys.readouterr().out
 
 
-def test_servers_have_disjoint_tools_and_informative_annotations():
+def test_server_exposes_only_agentsocket_tools_with_informative_annotations():
     def tools(**kwargs):
         return {tool.name: tool for tool in asyncio.run(server_module.create_server(**kwargs).list_tools())}
 
@@ -79,20 +79,14 @@ def test_servers_have_disjoint_tools_and_informative_annotations():
     assert not default["ps_edit"].annotations.readOnlyHint
     assert default["ps_edit"].annotations.destructiveHint
     assert set(tools(read_only=True)) == set(default) - {"ps_edit"}
-    legacy = tools(backend="com")
-    assert {"connect_plant_simulation", "load_model", "save_model"} <= set(legacy)
-    assert not set(default).intersection(legacy)
-    assert "docs" not in server_module.TOOL_MODULE_NAMES + server_module.COM_TOOL_MODULE_NAMES
 
 
-def test_default_imports_do_not_load_com():
+def test_server_needs_no_com_modules():
     script = """
 import sys
 from ps_mcp.server import create_server
 create_server()
-assert 'ps_mcp.controller' not in sys.modules
-assert 'ps_mcp.tools.connection' not in sys.modules
-assert 'win32com.client' not in sys.modules
+assert not any(name.split('.')[0] in ('win32com', 'pythoncom') for name in sys.modules)
 """
     subprocess.run([sys.executable, "-B", "-c", script], check=True, timeout=30)
 
@@ -100,8 +94,7 @@ assert 'win32com.client' not in sys.modules
 @pytest.mark.parametrize(
     "argv",
     [
-        ["--backend", "com", "--read-only"],
-        ["--backend", "com", "--port", "30012"],
+        ["--backend", "com"],
         ["--model-dir", ".", "--model", "demo.spp"],
         ["--port", "0"],
         ["--timeout", "inf"],

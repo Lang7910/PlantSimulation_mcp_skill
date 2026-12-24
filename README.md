@@ -115,19 +115,11 @@ py .\setup_project.py $model --mcp-config
 
 2404 新建模型时如果类库是空的，请在软件里打开 **Manage Class Library**，勾选对象后点 **Apply to New Models**，只需设置一次。
 
-## 原 COM 项目的迁移
+## 从旧 COM MCP 迁移
 
-旧 COM MCP 作为兼容入口保留，供仍依赖既有工具名的客户端使用。能运行本地 Python 的 Agent 处理独立副本时优先使用 `plantsim-com`。
+COM 版 MCP 已移除，`--backend` 参数、`.[com]` 安装项以及 `connect_plant_simulation`、`load_model` 等旧工具不再提供。原来的用途改用 [plantsim-com](skills/plantsim-com/SKILL.md)，由 Agent 直接用 Python 打开模型、逐步修改并保存副本。客户端配置里如有 `["--backend","com"]`，请删除这个服务，或改为 `["--model","模型.spp"]` 连接已打开的模型。
 
-从旧版升级后，默认工具集已改变。需要继续在独立自动化会话里载入其他模型、调用旧版 COM 工具时，显式安装并指定 COM 后端。原有客户端可保留旧工具名并将启动参数改为 `["--backend","com"]`。该后端拥有独立的加载、保存和执行能力，仅用于受信任的独立工作，不用于定位用户正编辑的窗口。
-
-```powershell
-py -m pip install ".[com]"
-ps-mcp doctor --backend com
-ps-mcp --backend com
-```
-
-不要把旧版远程安装地址与未发布的本地版本混用。若用 `uvx`，可从已核验的本地仓库加载，例如 `uvx --from . ps-mcp --model "$model"`。
+若用 `uvx`，可从已核验的本地仓库加载，例如 `uvx --from . ps-mcp --model "$model"`。
 
 ## 维护与验证
 
@@ -161,7 +153,7 @@ py skills/agentsocket-release/scripts/sync_skills.py --source "$source" --compon
 
 ## English quick start
 
-Import [the AgentSocket class folder](components/AgentSocket.psobj) into the open model, place a single instance in the target Frame, and save the model locally. Run `python setup_project.py "model.spp"` once per directory. Enable the instance Socket and run the same command with `--check`. Direct Python access uses the standard library. The optional MCP adapter uses `ps-mcp --model "model.spp"` with `ps_status`, `ps_help`, `ps_query` and `ps_edit`. Use `--read-only` to omit write access. Explicit `--backend com` retains the separate automation workflow.
+Import [the AgentSocket class folder](components/AgentSocket.psobj) into the open model, place a single instance in the target Frame, and save the model locally. Run `python setup_project.py "model.spp"` once per directory. Enable the instance Socket and run the same command with `--check`. Direct Python access uses the standard library. The optional MCP adapter uses `ps-mcp --model "model.spp"` with `ps_status`, `ps_help`, `ps_query` and `ps_edit`. Use `--read-only` to omit write access. To build models from scratch or edit a saved copy, use the [plantsim-com](skills/plantsim-com/SKILL.md) skill. It needs neither AgentSocket nor MCP.
 
 ## Disclaimer
 

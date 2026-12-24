@@ -1,7 +1,7 @@
 [project]
 name = "plant-simulation-mcp"
 version = "0.2.0"
-description = "AgentSocket MCP for open Plant Simulation models, with an optional legacy COM backend."
+description = "AgentSocket MCP for open Plant Simulation models."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -9,7 +9,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-com = ["pywin32>=306; platform_system == 'Windows'"]
 dev = [
     "pytest>=8.0",
     "tomli>=2; python_version < '3.11'",

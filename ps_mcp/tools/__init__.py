@@ -1,1 +1,1 @@
-"""Tool modules are imported only by their selected backend."""
+"""MCP tool registration."""

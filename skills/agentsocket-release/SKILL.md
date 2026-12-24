@@ -36,7 +36,7 @@ Use the separate 16.0.14 profile from the component project. Run its build scrip
 
 ## Test MCP and v2 recovery
 
-Check the operation groups and fields in `ps_mcp/operations.py` and preconditions in `ps_mcp/tools/agentsocket.py`. Verify differences between CLI and MCP arguments, read-only behavior, missing extensions, timeouts and lost receipts. Keep the default server on the selected AgentSocket connection. Check that source and packaged installations load the same reviewed client. Only explicit legacy COM selection should register old tools.
+Check the operation groups and fields in `ps_mcp/operations.py` and preconditions in `ps_mcp/tools/agentsocket.py`. Verify differences between CLI and MCP arguments, read-only behavior, missing extensions, timeouts and lost receipts. Keep the server on the selected AgentSocket connection. Check that source and packaged installations load the same reviewed client. The server has no COM backend.
 
 On a Plant Simulation 2404 test host run `tests/integration/run_2404.ps1` as described in README with the matching trusted release. It uses a private process and copy, imports the repository class folder, and checks identity, permissions, command coverage and output after 60 simulated seconds. Add scenarios for new operations to `tests/integration/check_live.py`. Unit tests must remain independent of the user's model.
 

@@ -10,13 +10,14 @@ except ImportError:
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_pyproject_defines_ps_mcp_console_script_and_isolates_legacy_dependencies():
+def test_pyproject_defines_ps_mcp_console_script_without_com_dependencies():
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     project = data["project"]
     assert project["name"] == "plant-simulation-mcp"
     assert project["scripts"]["ps-mcp"] == "ps_mcp.server:main"
-    assert any("pywin32" in dep for dep in project["optional-dependencies"]["com"])
-    assert all("pywin32" not in dep for dep in project["dependencies"])
+    extras = project["optional-dependencies"]
+    assert set(extras) == {"dev"}
+    assert all("pywin32" not in dep for dep in project["dependencies"] + extras["dev"])
     mapping = data["tool"]["setuptools"]["package-dir"]
     assert mapping["ps_mcp._client"] == "skills/agentsocket-inspect/scripts"
     assert (ROOT / mapping["ps_mcp._client"] / "agent_socket.py").is_file()

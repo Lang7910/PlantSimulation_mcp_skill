@@ -2,14 +2,14 @@
 
 ## Project Structure & Module Organization
 
-This repository supports the user's open Siemens Plant Simulation model through AgentSocket, with an optional Python MCP adapter and an explicit legacy COM backend.
+This repository supports the user's open Siemens Plant Simulation model through AgentSocket, with an optional Python MCP adapter. Models the agent opens itself are handled by the `plantsim-com` skill, outside the MCP server.
 
 - `components/AgentSocket.psobj` is the generic importable class folder. `setup_project.py` initializes a missing model-directory credential or verifies an explicitly selected v2 file.
 - `skills/agentsocket-inspect/scripts/` supplies the standard-library clients and the same code packaged for MCP.
 - `run_server.py` is the stdio entry point used by MCP clients.
 - `ps_mcp/server.py` creates the `FastMCP` server and registers tool modules.
 - `ps_mcp/live.py`, `ps_mcp/operations.py` and `ps_mcp/tools/agentsocket.py` handle the verified model target, reviewed operation parameters and per-call permissions.
-- `ps_mcp/controller.py` manages COM for an explicitly selected separate session. Never fall back to COM when AgentSocket fails.
+- `skills/plantsim-com/scripts/plantsim_session.py` keeps a private Plant Simulation process connected through COM for step-by-step building. The MCP server has no COM backend. Never fall back to COM when AgentSocket fails.
 - `skills/` stores local Codex/agent skill guides related to logistics simulation.
 - `mcp_config.example.json` shows client configuration.
 - `templates/project/` documents the recommended local project layout.
@@ -36,7 +36,7 @@ This repository supports the user's open Siemens Plant Simulation model through 
 
 ## Testing Guidelines
 
-For new logic, prefer narrow unit tests for parsing/helpers and lightweight mocked controller tests for COM-facing tools. Avoid tests that require a live Plant Simulation install unless marked as integration tests. Name tests `test_<module>.py` and test functions `test_<behavior>()`. At minimum, run `py_compile` before submitting changes.
+For new logic, prefer narrow unit tests for parsing/helpers and a fake COM object for the session script. Avoid tests that require a live Plant Simulation install unless marked as integration tests. Name tests `test_<module>.py` and test functions `test_<behavior>()`. At minimum, run `py_compile` before submitting changes.
 
 ## Commit & Pull Request Guidelines
 
