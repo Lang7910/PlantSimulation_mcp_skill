@@ -129,8 +129,9 @@ Read the matching reference during the data audit and before writing spec cards 
 
 - `references/asrs.md`: stacker cranes, miniload, shuttle systems, lifts, high-bay warehouses.
 - `references/agv-amr.md`: AGV/AMR fleets, line feeding, tugger trains, vendor AGV libraries.
+- `references/paint-shop.md`: masking, spray booths, ovens, sanding, colour sorting, repair and skid loops.
 
-Each reference covers: choosing the abstraction level, data to collect, spec card questions, implementation skeleton or library guidance, validation, and pitfalls seen in real models. For a domain without a reference (paint shop, final assembly, EMS, warehouse picking), use the same headings in the project notes, and add a reference here once the guidance is general enough to reuse.
+Each reference covers: choosing the abstraction level, data to collect, spec card questions, implementation skeleton or library guidance, validation, and pitfalls seen in real models. For a domain without a reference (final assembly, EMS, warehouse picking), use the same headings in the project notes, and add a reference here once the guidance is general enough to reuse.
 
 ## Output Formats
 

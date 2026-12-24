@@ -35,8 +35,9 @@ The objects in a new model come from the user's Plant Simulation preference. Whe
 | `connect(start, end)` | Connect two material flow objects |
 | `check(source)` | Check Method syntax without running it |
 | `put_method(path, source)` | Check, write and read back a Method |
-| `simulate(controller, end)` | Reset, run and report `completed`, `time`, `failed`, `timed_out` and `errors` |
+| `simulate(controller, end)` | Reset, run and report `completed`, `time`, `failed`, `timed_out` and `errors`. Stops at a message box and adds its text to `errors` |
 | `errors()` | New console messages with Method path and line |
+| `dialogs(close)` | Texts of open message boxes. Pass `True` to dismiss boxes with a single button |
 | `checkpoint(label)` | Save a numbered copy in the session folder |
 | `folder`, `time` | Session folder and the Python `time` module |
 
@@ -90,6 +91,7 @@ Use `simulate(..., fast=False)` when the user wants to see the animation. Animat
 - `ExecuteSimTalk` is documented with three arguments. On 2404 the third one never arrives. A Python list arrives as void. Pass strings, or a JSON string parsed with `var j: json` and `j.parse(text)`.
 - Assigning `Program` accepts broken source without an error. The failure appears when the Method runs. Use `put_method`.
 - In SimTalk, `.Models.Model.CountDone` calls the Method and `.Models.Model.Done` reads the Variable's value. Write `.Models.Model.&CountDone` or `.Models.Model.&Done` to address the object itself.
+- Some errors, such as a missing observer Method, appear only in a message box. The run waits at that point and the console log stays empty. `simulate` and `status` report the text.
 - `check` finds syntax errors only. It does not confirm that objects exist, that types match or that the logic is right.
 - With `SetNoMessageBox(1)`, closing the window drops unsaved changes without a prompt. The session keeps prompts on while the window is visible.
 - `SaveModel` to another path leaves the window on its working file.

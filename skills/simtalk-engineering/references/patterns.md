@@ -154,3 +154,96 @@ objPart.Stopped := false
 ```
 
 Only replace branches whose wait condition and steps are identical; list the ones that differ.
+
+## 8. Transfer dispatch: reserve first, then pick up
+
+For transfer cars, lifts and cranes that serve several sources and targets. The device never carries an MU without a destination, so devices that feed each other cannot block in a circle. Tested on 2404 and 16.0 with failures and breaks.
+
+Attributes: `Waiting` (list), `Targets` (list), `Busy` (boolean) and `Dest` (object) on the transfer. `NextTc` (object) on each source. `Booked` (integer) and `Feeder` (object) on each target. Each target has exactly one feeding transfer. `Init` assigns an empty `list[object]` to `Waiting` and clears `Busy` and `Booked`.
+
+`Request` is the exit control of every source:
+
+```
+var tc: object := ?.NextTc
+for var i := 1 to tc.Waiting.dim
+	if tc.Waiting[i] = @
+		return
+	end
+next
+tc.Waiting.append(@)
+Dispatch(tc)
+```
+
+`Dispatch` starts the first request that has a free target:
+
+```
+param tc: object
+if tc.Busy or tc.Failed
+	return
+end
+for var i := 1 to tc.Waiting.dim
+	var mu: object := tc.Waiting[i]
+	var goal: object := void
+	if not mu.~.Failed
+		goal := ChooseTarget(tc, mu)
+	end
+	if goal /= void
+		tc.Waiting.cutRow(i)
+		tc.Busy := true
+		tc.Dest := goal
+		goal.Booked += 1
+		if not mu.move(tc)
+			print "Pickup refused: ", mu, " to ", tc
+			root.EventController.stop
+		end
+		return
+	end
+next
+```
+
+`ChooseTarget` applies the routing rule. A target is free when it works and has room for the MUs already on their way:
+
+```
+param tc: object, mu: object -> object
+for var i := 1 to tc.Targets.dim
+	var goal: object := tc.Targets[i]
+	if not goal.Failed and goal.NumMU + goal.Booked < goal.Capacity
+		return goal
+	end
+next
+return void
+```
+
+`Deliver` is the exit control of the transfer:
+
+```
+@.move(?.Dest)
+```
+
+`OnFill` observes `NumMU` of every target. It releases the reservation on arrival and dispatches again when room appears:
+
+```
+param attr: string, old: any
+var goal: object := ?
+if goal.NumMU > old and goal.Booked > 0
+	goal.Booked -= 1
+	goal.Feeder.Busy := false
+end
+&Dispatch.executeIn(0, goal.Feeder)
+```
+
+`OnRepaired` observes `Failed` of every transfer, source and target that can fail. Failed objects take no part in dispatching, so the recovery has to start it again:
+
+```
+param attr: string, old: any
+if ?.Failed
+	return
+end
+for var r := 1 to Transfers.YDim
+	&Dispatch.executeIn(0, Transfers[1,r])
+next
+```
+
+- `Transfers` is a table with one transfer per row. Large models should wake only the transfers connected to the repaired object.
+- When a target depends on something else, such as a zone limit or a reserved repair bay, name the event that frees it and call `Dispatch` there.
+- A device that waits for a free target before it picks up adds its travel time to every cycle of the station it feeds. If its targets never depend on it, let it pick up one MU early and wait with it at the target. Do not do this for devices that feed each other.

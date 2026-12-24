@@ -46,11 +46,38 @@ def guarded(source: str) -> str:
     return "\n".join(["-> any", "return true", *lines])
 
 
+def dialogs(pid: int, close: bool = False) -> list[str]:
+    """Texts of the message boxes this process shows. Some errors appear only there and block the run."""
+    try:
+        import win32con
+        import win32gui
+        import win32process
+    except ImportError:
+        return []
+    found = []
+
+    def visit(window, _):
+        if win32gui.IsWindowVisible(window) and win32gui.GetClassName(window) == "#32770" and \
+                win32process.GetWindowThreadProcessId(window)[1] == pid:
+            texts = []
+            win32gui.EnumChildWindows(window, lambda w, _: texts.append((win32gui.GetClassName(w), win32gui.GetWindowText(w))) or True, None)
+            message = " ".join(text for kind, text in texts if kind == "Static" and text)
+            # An object dialog the user opened also has edit fields or tabs. Leave it alone.
+            if message and {kind for kind, _ in texts} <= {"Static", "Button"}:
+                found.append(message)
+                if close and sum(kind == "Button" for kind, _ in texts) == 1:
+                    win32gui.PostMessage(window, win32con.WM_CLOSE, 0, 0)
+        return True
+
+    win32gui.EnumWindows(visit, None)
+    return found
+
+
 class Tools:
     """Helpers available to every step. Each one covers a failure that raw COM calls hide."""
 
-    def __init__(self, ps, folder: Path):
-        self.ps, self.folder, self.seen = ps, folder, 0
+    def __init__(self, ps, folder: Path, pid: int = 0):
+        self.ps, self.folder, self.pid, self.seen = ps, folder, pid, 0
 
     def e(self, script: str, *args):
         """Run SimTalk with up to two arguments. Statements before an error stay applied."""
@@ -93,7 +120,10 @@ class Tools:
     def put_method(self, path: str, source: str) -> None:
         """Check, write and read back a Method. Assigning Program directly accepts broken source."""
         source = source.replace("\r\n", "\n")
-        self.check(source)
+        try:
+            self.check(source)
+        except Exception as exc:
+            raise ValueError(f"{path}: {explain(exc)}") from exc
         stored = self.e(
             "param p, s: string -> string\nvar m: object := str_to_obj(p)\nm.Program := s\nreturn m.Program", path, source)
         if stored.replace("\r\n", "\n").strip() != source.strip():
@@ -106,6 +136,10 @@ class Tools:
         new, self.seen = text[self.seen:], len(text)
         return [s for s in new.splitlines() if s.strip() and "Log file opened" not in s]
 
+    def dialogs(self, close: bool = False) -> list[str]:
+        """Message box texts. With close=True, dismiss boxes that offer a single button."""
+        return dialogs(self.pid, close)
+
     def simulate(self, controller: str, end: float | None = None, *, reset=True, fast=True, timeout=45.0) -> dict:
         """Run to the end time or stop. `completed` is true only when the clock reached a given end."""
         ps = self.ps
@@ -116,14 +150,18 @@ class Tools:
             ps.SetValue(controller + ".End", float(end))
         ps.StartSimulation(controller, fast)
         limit = time.monotonic() + timeout
-        while ps.IsSimulationRunning() and time.monotonic() < limit:
+        shown = []
+        while ps.IsSimulationRunning() and time.monotonic() < limit and not shown:
             time.sleep(0.05)
-        timed_out = bool(ps.IsSimulationRunning())
-        if timed_out:
+            shown = self.dialogs()
+        shown = shown or self.dialogs()
+        timed_out = bool(ps.IsSimulationRunning()) and not shown
+        if ps.IsSimulationRunning():
             ps.StopSimulation()
         clock, failed = float(ps.GetValue(controller + ".SimTime")), bool(ps.HasSimulationError())
-        done = end is not None and abs(clock - end) < 1e-6 and not failed and not timed_out
-        return {"completed": done, "time": clock, "failed": failed, "timed_out": timed_out, "errors": self.errors()}
+        done = end is not None and abs(clock - end) < 1e-6 and not failed and not timed_out and not shown
+        return {"completed": done, "time": clock, "failed": failed or bool(shown), "timed_out": timed_out,
+                "errors": self.errors() + shown}
 
     def checkpoint(self, label: str) -> str:
         """Save a numbered copy. The window keeps its own working file."""
@@ -160,8 +198,8 @@ class Worker:
     def __init__(self, ps, pid: int, folder: Path, alive, kill, details: dict):
         self.ps, self.pid, self.folder, self.alive, self.kill = ps, pid, folder, alive, kill
         self.details, self.jobs, self.busy, self.count = details, queue.Queue(), None, 0
-        tools = Tools(ps, folder)
-        names = ("e", "children", "add", "connect", "check", "put_method", "errors", "simulate", "checkpoint")
+        tools = Tools(ps, folder, pid)
+        names = ("e", "children", "add", "connect", "check", "put_method", "errors", "dialogs", "simulate", "checkpoint")
         self.tools = tools
         self.space = {"ps": ps, "folder": folder, "time": time, **{n: getattr(tools, n) for n in names}}
 
@@ -189,7 +227,8 @@ class Worker:
                     return
                 continue
             if msg["op"] == "status":
-                reply(conn, {"ok": True, "busy": self.busy, "steps": self.count, "open": self.alive(self.pid), "pid": self.pid, **self.details})
+                reply(conn, {"ok": True, "busy": self.busy, "steps": self.count, "open": self.alive(self.pid), "pid": self.pid,
+                             "dialogs": dialogs(self.pid), **self.details})
             elif msg["op"] == "kill":
                 self.kill(self.pid)
                 (self.folder / INFO).unlink(missing_ok=True)
@@ -279,7 +318,7 @@ def launch(folder: Path, version: str, source: Path | None, hidden: bool) -> Non
     if pid <= 0 or pid in before or not alive(pid):
         raise RuntimeError("Cannot verify process ownership. Nothing was loaded or closed.")
     try:
-        tools = Tools(ps, folder)
+        tools = Tools(ps, folder, pid)
         build = int(tools.e("-> integer;return applicationVersion"))
         major, _, minor = version.partition(".")
         if build // 1000 != int(major) * 1000 + int(minor or 0):

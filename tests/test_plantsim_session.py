@@ -3,9 +3,11 @@
 import importlib.util
 import json
 import re
+import sys
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -87,6 +89,53 @@ def test_failures_name_the_step_line_and_keep_the_session(live):
     assert "two arguments" in run(folder, "e('x', 1, 2, 3)")["error"]
     assert "valid object name" in run(folder, "add('.A', '.B', 'x\"); y(\"')")["error"]
     assert run(folder, "print(x)")["output"] == "1\n"
+
+
+def test_put_method_names_the_method_with_broken_source(live):
+    folder, _, _ = live
+    assert ".Models.Model.Route: " in run(folder, "put_method('.Models.Model.Route', 'broken(')")["error"]
+
+
+def test_only_message_boxes_of_this_process_are_reported(monkeypatch):
+    windows = {  # handle: (class, pid, children)
+        1: ("#32770", 42, [("Static", ""), ("Static", "The observer method does not exist."), ("Button", "OK")]),
+        2: ("#32770", 42, [("Static", "Processing time:"), ("Edit", "60"), ("Button", "OK")]),
+        3: ("#32770", 7, [("Static", "Another process"), ("Button", "OK")]),
+        4: ("#32770", 42, [("Static", "Save changes?"), ("Button", "Yes"), ("Button", "No")]),
+        5: ("Afx", 42, [("Static", "Main window")]),
+    }
+    closed = []
+    gui = SimpleNamespace(
+        EnumWindows=lambda visit, extra: [visit(w, extra) for w in windows],
+        EnumChildWindows=lambda w, visit, extra: [visit((w, i), extra) for i in range(len(windows[w][2]))],
+        IsWindowVisible=lambda w: True,
+        GetClassName=lambda w: windows[w[0]][2][w[1]][0] if isinstance(w, tuple) else windows[w][0],
+        GetWindowText=lambda w: windows[w[0]][2][w[1]][1],
+        PostMessage=lambda w, *args: closed.append(w),
+    )
+    monkeypatch.setitem(sys.modules, "win32gui", gui)
+    monkeypatch.setitem(sys.modules, "win32con", SimpleNamespace(WM_CLOSE=16))
+    monkeypatch.setitem(sys.modules, "win32process", SimpleNamespace(GetWindowThreadProcessId=lambda w: (0, windows[w][1])))
+    assert session.dialogs(42) == ["The observer method does not exist.", "Save changes?"]
+    assert closed == []
+    session.dialogs(42, close=True)
+    assert closed == [1]
+
+
+def test_simulate_stops_at_a_message_box(tmp_path, monkeypatch):
+    plant = FakePlant()
+    state = {"running": False}
+    plant.ResetSimulation = lambda path: None
+    plant.SetValue = lambda path, value: None
+    plant.StartSimulation = lambda path, fast: state.update(running=True)
+    plant.StopSimulation = lambda: state.update(running=False)
+    plant.IsSimulationRunning = lambda: state["running"]
+    plant.GetValue = lambda path: 3600.0
+    plant.HasSimulationError = lambda: False
+    monkeypatch.setattr(session, "dialogs", lambda pid, close=False: ["No such Method"])
+    result = session.Tools(plant, tmp_path, 42).simulate(".EC", 3600)
+    assert not result["completed"] and result["failed"] and not result["timed_out"]
+    assert result["errors"] == ["No such Method"] and not state["running"]
 
 
 def test_long_step_is_not_resent_and_status_still_answers(live):

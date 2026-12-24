@@ -14,6 +14,10 @@ Use with `model-change-management`: that skill decides what to change; this one 
 - Keep array literals (`object[] := [a, b, c]`), parameter lists, and single expressions on one physical line; break code only at block boundaries. Indent `if`, `switch`, `for`, `while` blocks normally.
 - `waituntil` without a defined release event can hang forever. For every wait, name the event that releases it.
 - **SimTalk names are case-insensitive.** `Row` and `row` are the same variable; using both for different purposes silently overwrites one with the other. Use distinct names.
+- **A variable name can be declared once per Method.** Declaring it again in another `if`, `case` or loop is a syntax error. Declare a shared name once at the top.
+- **A declaration inside a loop does not reset the variable.** `var n: integer` keeps the value of the previous pass. Write `var n: integer := 0` for counters and flags.
+- **A refused `move` is queued, not cancelled.** It completes when the target becomes available. If the source pauses or fails before that, the queued move is lost and the exit control runs again. Exit controls must therefore tolerate a second call, and a Method that continues after `waituntil` must check that the MU is still there.
+- `init` cannot start failures on an object that had none. Set availability, MTTR and `FailureActive` in `reset`.
 - A statement `a = b` is executed as an assignment, but it reads like a comparison. Always write `:=` for assignment.
 - Refer to table columns by name (`t["Depth", i]`, `t.sort("Depth", "down")`), not by number. Column numbers break silently when a method is reused with a table of a different layout.
 - Several methods resumed at the same time point run in an order that the model does not guarantee unless priorities (`prio`) say so. Logic that depends on that order is fragile.
@@ -27,7 +31,7 @@ Use with `model-change-management`: that skill decides what to change; this one 
 5. **No magic numbers.** Ratios, capacities, weights, and thresholds live in a parameter table or attribute with a name and a comment. If the meaning of an existing number is unknown, ask and record it as debt.
 6. **Statistics observe; control decides.** Statistics methods must not gate material flow, and control logic must not be written inside entrance or exit methods whose purpose is logging. Use a stats hook call from control code.
 7. **Reservations read live state.** For mutual exclusion (booking a transfer car, a slot, a vehicle), read and set the live attribute in the same step. Do not replace it with a cached flag; two MUs at the same time point could both see "free".
-8. **Branch-local variables.** Declare variables in the branch that uses them; never rely on a variable declared in another `case`.
+8. **Clear variable scope.** Give variables of different branches different names, or declare a shared one at the top. Never rely on a value assigned in another `case`.
 9. **Derive, do not duplicate classes.** A copied class with identical methods must be changed twice for every fix. Prefer a derived class or shared helper methods.
 10. **No leftovers.** Debug `print` goes behind a debug flag. Remove cases for objects that do not exist in the model, other projects' names, and commented-out blocks without an explanation.
 11. **Comment the why.** One line at the top of each method: what it decides and who calls it. Comment non-obvious waits and priorities.
@@ -79,4 +83,4 @@ On a slow drive, copy only the files that contain `Program:` to a scratch folder
 
 ## References
 
-- `references/patterns.md`: paste-ready helper patterns (live-check helper, monitor flag, random helper, least-loaded lane, table-driven targets, debug switch). Read it before writing any of these mechanisms.
+- `references/patterns.md`: paste-ready helper patterns (live-check helper, monitor flag, random helper, least-loaded lane, table-driven targets, debug switch, transfer dispatch). Read it before writing any of these mechanisms.

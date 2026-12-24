@@ -11,7 +11,7 @@ COM starts its own Plant Simulation process. It cannot attach to a window the us
 
 | User goal | Workflow |
 | --- | --- |
-| Build a model, change one step by step, or watch the work | Shared window. Use `scripts/plantsim_session.py` and read [the shared window guide](references/shared-window.md). |
+| Build a model, change one step by step, or watch the work | Shared window. Use `scripts/plantsim_session.py` and read [the shared window guide](references/shared-window.md). For more than about 30 objects, also read [the large model guide](references/large-models.md). |
 | Export PSFM, run experiments, collect statistics | Background run. Write a task-specific script from [the background examples](references/python-2404.md). |
 | Understand saved structure when a current PSFM exists | Search the snapshot read-only using `flowsimulation-core`. |
 | Read or change a window the user already has open | Ask the user to save, then work on a copy here. If the unsaved state itself matters, use `agentsocket-inspect`. |
@@ -22,7 +22,7 @@ COM starts its own Plant Simulation process. It cannot attach to a window the us
 2. **Own the process.** Use `DispatchEx`, confirm that its PID is new, and close only that PID. Never close processes by name.
 3. **Work on copies.** Record the source path and SHA-256. Save results to a new file and check that the source hash is unchanged. Use trusted models. Before loading, look for external writes, PLCs, databases, automatic Socket startup and relative paths. A copied file does not isolate these. Preserve trust settings.
 4. **Make errors visible.** Call `SetStopSimulationOnError(True)` before a run. Without it, 2404 stops at a failing Method while `HasSimulationError()` stays false. `OpenConsoleLogFile` records the Method path and line.
-5. **Judge a run by its clock.** Compare `SimTime` with the requested end, together with the error state and the business metrics.
+5. **Judge a run by its clock and its output.** Compare `SimTime` with the requested end, together with the error state and the business metrics. A deadlocked model also reaches the end time.
 6. **Save before `Quit()`.** `Quit()` discards unsaved changes without asking.
 
 Follow `model-change-management` to scope changes and `simtalk-engineering` for code. A project `AGENTS.md` that forbids COM or live access takes precedence.
